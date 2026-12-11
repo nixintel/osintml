@@ -254,3 +254,28 @@ def embed_for(cfg, texts, model_name: str | None = None):
     """embed_texts() with the cache and device from the settings."""
     return embed_texts(texts, model_name or cfg.model,
                        embedding_cache_dir(cfg.cache_dir, cfg.embedding_cache), cfg.device)
+
+
+def model_revision(name: str) -> str:
+    """The exact version of a model on this computer, for reports.
+
+    spaCy models are Python packages (their package version); Hugging Face models
+    are a commit in the hub cache (its first 12 characters).
+    """
+    from importlib.metadata import PackageNotFoundError, version
+    try:
+        return f"package {version(name)}"
+    except (PackageNotFoundError, ValueError):
+        pass
+    if Path(name).expanduser().is_dir():
+        return f"local folder {Path(name).expanduser().resolve()}"
+    folder = hub_cache() / ("models--" + name.replace("/", "--"))
+    ref = folder / "refs" / "main"
+    if ref.is_file():
+        return f"commit {ref.read_text(encoding='utf-8').strip()[:12]}"
+    snapshots = sorted(p.name for p in folder.glob("snapshots/*"))
+    if snapshots:
+        return f"commit {snapshots[-1][:12]}"
+    if dataset_is_downloaded(name):
+        return "downloaded dataset"
+    return "not downloaded"

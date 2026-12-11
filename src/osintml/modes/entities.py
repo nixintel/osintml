@@ -10,6 +10,7 @@ import time
 from ..console import die, heading, note, say, short
 from ..io import limit_rows, read_table
 from ..models import load_spacy
+from ..report import Section, posts_table
 from . import Result
 
 NAME = "entities"
@@ -80,6 +81,12 @@ def run(cfg) -> Result:
             listing = ", ".join(f"{e} ({n})" for e, n in zip(top["entity"], top["mentions"]))
             say(f"  {label:<7} {listing}")
 
+    sections = [Section("Named entities").facts({
+        "Entities found": f"{len(entities):,} in {len(df):,} posts",
+        "Types": ", ".join(cfg.types)}).table(
+        counts.groupby("type", sort=False).head(cfg.top_n),
+        f"Most mentioned (top {cfg.top_n} per type)")]
+
     if cfg.search:
         ids = set(entities[entities["entity"].str.lower() == cfg.search.lower()]["row"])
         hits = df.loc[sorted(ids)]
@@ -87,6 +94,8 @@ def run(cfg) -> Result:
         for _, row in hits.head(25).iterrows():
             extra = " ".join(str(row[c]) for c in keep if c != "post_id")
             say(f"  {extra:<35} {short(row[col], 70)}")
+        sections.append(Section(f"Posts mentioning '{cfg.search}'").text(
+            f"{len(hits)} posts.").table(posts_table(hits, col)))
 
-    return Result(frames={"entities": entities, "counts": counts},
+    return Result(frames={"entities": entities, "counts": counts}, summary=sections,
                   models_used=[cfg.spacy_model], rows_in=len(df))

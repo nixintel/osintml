@@ -32,6 +32,8 @@ class HelpFormatter(argparse.RawDescriptionHelpFormatter,
     pass
 
 
+AUTO_REPORT = "<mode>_report.html"
+
 ROOT_DESCRIPTION = """\
 Machine learning tools for OSINT. Pick a mode:
 
@@ -53,6 +55,8 @@ def add_common_arguments(p):
                    help="with --max-posts: pick rows at random (--no-sample = the first ones)")
     g.add_argument("--output", help="main output file (.csv, .tsv, .xlsx, .json, .jsonl)")
     g.add_argument("--output-dir", help="folder for output file names without a folder")
+    g.add_argument("--report", nargs="?", const=AUTO_REPORT, metavar="FILE.html",
+                   help="also write an HTML report (no FILE = MODE_report.html)")
     g.add_argument("--offline", action="store_const", const=True,
                    help="never go online (models must be downloaded)")
     g.add_argument("--online", dest="offline", action="store_const", const=False,
@@ -114,6 +118,42 @@ def write_outputs(mod, cfg, result) -> list[Path]:
     return written
 
 
+def command_line(argv) -> str:
+    import shlex
+    return "osintml " + shlex.join(argv)
+
+
+def input_info(cfg, result) -> dict:
+    path = str(getattr(cfg, "input", "") or "")
+    return {"path": path, "sha256": file_sha256(path) if path else None,
+            "rows_analysed": result.rows_in}
+
+
+def report_path(mod, cfg) -> Path | None:
+    name = getattr(cfg, "report", "") or ""
+    if not name:
+        return None
+    if name == AUTO_REPORT:
+        name = f"{mod.NAME}_report.html"
+    path = output_path(name, cfg.output_dir)
+    if path.suffix.lower() not in (".html", ".htm"):
+        path = path.with_suffix(path.suffix + ".html")
+    return path
+
+
+def write_report(mod, cfg, result, path: Path, outputs, argv) -> Path:
+    from .report import build_report
+    page = build_report(
+        mode=mod.NAME, title=f"osintml {mod.NAME}: {Path(str(cfg.input)).name or 'report'}",
+        command=command_line(argv), version=__version__, input_info=input_info(cfg, result),
+        sections=result.summary, models=result.models_used, settings=public_settings(cfg),
+        outputs=[str(p) for p in outputs], config_file=getattr(cfg, "_config_file", None))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(page, encoding="utf-8")
+    say(f"Saved report to {path.resolve()}")
+    return path
+
+
 def write_run_config(mod, cfg, result, written, argv) -> Path | None:
     """Save the effective settings next to the outputs, so a result can be reproduced."""
     if not written:
@@ -124,10 +164,9 @@ def write_run_config(mod, cfg, result, written, argv) -> Path | None:
         "osintml_version": __version__,
         "mode": mod.NAME,
         "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "command": "osintml " + " ".join(argv),
+        "command": command_line(argv),
         "config_file": getattr(cfg, "_config_file", None),
-        "input": {"path": str(cfg.input), "sha256": file_sha256(cfg.input),
-                  "rows_analysed": result.rows_in},
+        "input": input_info(cfg, result),
         "models_used": result.models_used,
         "outputs": [str(p) for p in written],
         "settings": public_settings(cfg),
@@ -158,7 +197,12 @@ def run_cli(argv) -> int:
         return 0
     if getattr(mod, "DATA", False):
         written = write_outputs(mod, cfg, result) + [Path(f) for f in result.files]
-        write_run_config(mod, cfg, result, written, argv)
+        report = report_path(mod, cfg)
+        run_config = write_run_config(mod, cfg, result,
+                                      written + ([report] if report else []), argv)
+        if report:
+            write_report(mod, cfg, result, report,
+                         written + ([run_config] if run_config else []), argv)
     return result.exit_code
 
 

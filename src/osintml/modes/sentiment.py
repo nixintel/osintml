@@ -11,6 +11,7 @@ from ..console import heading, note, require, say, short
 from ..io import limit_rows, read_table
 from ..models import go_offline_if_ready, load_pipeline
 from ..options import add_batch_size_option, add_device_option
+from ..report import Section, posts_table
 from . import Result
 
 NAME = "sentiment"
@@ -67,6 +68,11 @@ def run(cfg) -> Result:
     pos = next((lower[k] for k in lower if k.startswith("pos")), None)
     neg = next((lower[k] for k in lower if k.startswith("neg")), None)
 
+    label_counts = df["label"].value_counts()
+    overview = Section("Sentiment").facts({"Posts scored": f"{len(df):,}"}).table(
+        [{"label": k, "posts": int(n), "share": f"{n / len(df):.0%}"}
+         for k, n in label_counts.items()], "Labels")
+    sections = [overview]
     heading("Labels:")
     for label, n in df["label"].value_counts().items():
         say(f"  {label:<12} {n:>6}  ({n / len(df):.0%})")
@@ -79,14 +85,21 @@ def run(cfg) -> Result:
             heading(f"The {cfg.show_top} {title} posts:")
             for _, row in rows.iterrows():
                 say(f"  {row['sentiment_score']:+.2f}  {short(row[col])}")
+            sections.append(Section(f"The {cfg.show_top} {title} posts").table(
+                posts_table(rows, col, first=["sentiment_score"])))
         if cfg.group_by and cfg.group_by in df.columns:
             heading(f"Average sentiment_score by '{cfg.group_by}' (-1 negative, +1 positive):")
             summary = df.groupby(cfg.group_by)["sentiment_score"].agg(["mean", "count"])
             for name, row in summary.sort_values("mean").iterrows():
                 say(f"  {name!s:<30} {row['mean']:+.2f}   ({int(row['count'])} posts)")
+            sections.append(Section(f"Average sentiment by '{cfg.group_by}'").text(
+                "-1 = very negative, +1 = very positive.").table(
+                summary.sort_values("mean").reset_index().rename(
+                    columns={"mean": "average", "count": "posts"}).round({"average": 2})))
         elif cfg.group_by:
             note(f"no '{cfg.group_by}' column to group by - use --group-by to choose one.")
     else:
         say(f"\nThis model's labels are {labels}, so no single sentiment_score was made.")
 
-    return Result(frames={"results": df}, models_used=[cfg.model], rows_in=len(df))
+    return Result(frames={"results": df}, summary=sections, models_used=[cfg.model],
+                  rows_in=len(df))

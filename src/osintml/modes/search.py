@@ -11,6 +11,7 @@ from ..console import die, heading, require, say, short
 from ..io import limit_rows, read_table, resolve_path
 from ..models import embed_for, go_offline_if_ready, load_embedder
 from ..options import add_embedding_options
+from ..report import Section, posts_table
 from . import Result
 
 NAME = "search"
@@ -104,6 +105,7 @@ def run(cfg) -> Result:
     model = load_embedder(cfg.model, cfg.device)
 
     all_results = []
+    sections = []
 
     def ask(query):
         results = search(query, df, col, vectors, model, cfg)
@@ -115,6 +117,14 @@ def run(cfg) -> Result:
             say(f"  {r['rank']:>2}. {r['score']:.2f}  {short(r[col], 80)}{copies}")
         say(f"  (a keyword search needing all those words finds {keyword_hits} posts)")
         all_results.extend(results)
+        sec = Section(f"Search: {query}").text(
+            f"{len(results)} results. similar_copies = near-identical posts folded into this "
+            f"one. For comparison, a keyword search needing all the words finds "
+            f"{keyword_hits} posts.")
+        if results:
+            sec.table(posts_table(pd.DataFrame(results), col,
+                                  first=["rank", "score", "similar_copies"]))
+        sections.append(sec)
 
     for q in queries:
         ask(q)
@@ -130,4 +140,4 @@ def run(cfg) -> Result:
             ask(q)
 
     frames = {"results": pd.DataFrame(all_results)} if all_results else {}
-    return Result(frames=frames, models_used=[cfg.model], rows_in=len(df))
+    return Result(frames=frames, summary=sections, models_used=[cfg.model], rows_in=len(df))

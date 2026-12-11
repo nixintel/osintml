@@ -13,6 +13,7 @@ import time
 from ..console import die, heading, say, short
 from ..io import limit_rows, optional_column, read_table, resolve_path
 from ..models import load_spacy
+from ..report import Section
 from . import Result
 
 NAME = "selectors"
@@ -211,6 +212,13 @@ def run(cfg) -> Result:
         unique = found.loc[found["type"] == label, "value_normalised"].nunique()
         say(f"  {label:<22} {n:>6} found, {unique:>5} unique")
 
+    by_type = (found.groupby("type").agg(found=("value", "size"),
+                                         unique=("value_normalised", "nunique"))
+               .sort_values("found", ascending=False).reset_index())
+    sections = [Section("Selectors found").text(
+        f"{len(found):,} selectors in {len(df):,} posts. Defanged indicators were "
+        f"{'refanged' if cfg.refang else 'NOT refanged'} first.").table(by_type, "By type")]
+
     frames = {"selectors": found}
     if account_col:
         pivot = shared_selectors(found, list(patterns), cfg.min_accounts, time_col)
@@ -224,6 +232,15 @@ def run(cfg) -> Result:
                 say(f"  {r['accounts']:>4} accounts  {r['type']:<14} "
                     f"{short(r['value_normalised'], 50)}")
             frames["shared_selectors"] = pivot
+            shared = Section("Shared selectors").text(
+                f"Selectors used by {cfg.min_accounts} or more different accounts (from the "
+                f"'{account_col}' column). A shared wallet, email or phone number is a strong "
+                f"hint that one actor is behind several accounts - and a lead to check, "
+                f"not proof: some selectors are shared innocently.")
+            sections.append(shared.table(pivot, f"{len(pivot):,} shared selectors"))
+    else:
+        sections.append(Section("Shared selectors").text(
+            "Skipped: the data has no account column, so selectors cannot be linked to accounts."))
 
     models = [cfg.spacy_model] if nlp else []
-    return Result(frames=frames, models_used=models, rows_in=len(df))
+    return Result(frames=frames, summary=sections, models_used=models, rows_in=len(df))

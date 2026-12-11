@@ -19,6 +19,7 @@ from ..console import die, heading, require, say, short, warn
 from ..io import limit_rows, read_table, resolve_path
 from ..models import embed_for, go_offline_if_ready
 from ..options import add_device_option
+from ..report import Section, report_table
 from . import Result
 
 NAME = "train"
@@ -93,8 +94,9 @@ def features(method, texts, args):
     return list(texts) if method == "tfidf" else embed_for(args, texts, args.embedding_model)
 
 
-def evaluate(title, truth, predicted):
-    """Print precision/recall per label and a confusion matrix. Returns macro F1."""
+def evaluate(title, truth, predicted, section=None):
+    """Print precision/recall per label and a confusion matrix. Returns macro F1.
+    With a report Section, the same tables are added to it."""
     import pandas as pd
     from sklearn.metrics import classification_report, f1_score
     heading(f"--- {title} ---")
@@ -103,21 +105,30 @@ def evaluate(title, truth, predicted):
                          pd.Series(list(predicted), name="predicted"))
     say("Confusion matrix (rows = the real answer, columns = what the model said):")
     say(matrix.to_string())
+    if section is not None:
+        section.table(report_table(classification_report(
+            truth, predicted, zero_division=0, output_dict=True)), title)
+        section.table(matrix.reset_index(), "Confusion matrix (rows = the real answer)")
     return f1_score(truth, predicted, average="macro", zero_division=0)
 
 
 def top_words(model, how_many=12):
-    """For TF-IDF models: the words that push hardest towards each label."""
+    """For TF-IDF models: the words that push hardest towards each label.
+    Prints them and returns {label: [words]}."""
     vectoriser, clf = model.steps[0][1], model.steps[-1][1]
     words = vectoriser.get_feature_names_out()
     classes = list(clf.classes_)
     rows = [(classes[1], clf.coef_[0])] if len(classes) == 2 else list(zip(classes, clf.coef_))
+    found = {}
     for label, weights in rows:
         best = weights.argsort()[::-1][:how_many]
-        say(f"  Words pointing to '{label}': " + ", ".join(words[i] for i in best))
+        found[label] = [words[i] for i in best]
+        say(f"  Words pointing to '{label}': " + ", ".join(found[label]))
     if len(classes) == 2:
         best = clf.coef_[0].argsort()[:how_many]
-        say(f"  Words pointing to '{classes[0]}': " + ", ".join(words[i] for i in best))
+        found[classes[0]] = [words[i] for i in best]
+        say(f"  Words pointing to '{classes[0]}': " + ", ".join(found[classes[0]]))
+    return found
 
 
 def run(cfg) -> Result:
@@ -147,11 +158,17 @@ def run(cfg) -> Result:
     if counts.min() < 10:
         warn("some labels have fewer than 10 examples - results will be unreliable.")
     target = counts.index[-1]          # the rarest label - usually the thing you hunt for
+    overview = Section("Training data").table(
+        [{"label": k, "rows": int(n), "share": f"{n / len(df):.0%}"} for k, n in counts.items()])
+    sections = [overview]
 
     stratify = df[cfg.label_column] if counts.min() >= 2 else None
     train, test = train_test_split(df, test_size=cfg.test_fraction, random_state=cfg.seed,
                                    stratify=stratify)
     say(f"\nSplit: {len(train):,} rows to learn from, {len(test):,} held back for testing.")
+    overview.facts({"Rows to learn from": f"{len(train):,}",
+                    "Rows held back for testing": f"{len(test):,}",
+                    "Target label": f"{target} (the rarest)"})
 
     extra = None
     if cfg.extra_test:
@@ -168,16 +185,18 @@ def run(cfg) -> Result:
     for method in methods:
         heading(f"==================== {method.upper()} ====================")
         model = build(method, cfg)
+        method_section = Section(f"Method: {method}")
+        sections.append(method_section)
         start = time.time()
         model.fit(features(method, train[col], cfg), train[cfg.label_column])
         say(f"Trained in {time.time() - start:.2f} seconds")
         predicted = model.predict(features(method, test[col], cfg))
         scores[method] = evaluate(f"{method}: held-back test set", test[cfg.label_column],
-                                  predicted)
+                                  predicted, method_section)
         if extra is not None:
             extra_pred = model.predict(features(method, extra[col], cfg))
             scores[method] = evaluate(f"{method}: EXTRA test file (different source)",
-                                      extra[cfg.label_column], extra_pred)
+                                      extra[cfg.label_column], extra_pred, method_section)
         models[method] = (model, predicted)
 
     best = max(scores, key=scores.get)
@@ -191,6 +210,15 @@ def run(cfg) -> Result:
         else:
             say(f"\nBest method: {best} (macro F1 {scores[best]:.3f} on the {basis})")
     model, predicted = models[best]
+    basis = "extra test file" if extra is not None else "held-back test set"
+    result_section = Section("Result").facts({
+        "Kept": best, "Macro F1": f"{scores[best]:.3f} on the {basis}",
+        **({f"Macro F1 ({m})": f"{s:.3f}" for m, s in scores.items()} if len(scores) > 1 else {})})
+    if extra is None:
+        result_section.text("Tested only on held-back rows from the SAME source as the "
+                            "training data. Expect lower accuracy on posts from elsewhere; "
+                            "--extra-test gives an honest measure.")
+    sections.append(result_section)
 
     wrong = test.assign(predicted=predicted)
     wrong = wrong[wrong[cfg.label_column] != wrong["predicted"]]
@@ -199,10 +227,17 @@ def run(cfg) -> Result:
     for _, row in wrong.head(cfg.show_mistakes).iterrows():
         say(f"  said {row['predicted']!r:<14} label {row[cfg.label_column]!r:<14} "
             f"{short(row[col], 70)}")
+    sections.append(Section("Mistakes on the test set").text(
+        f"{len(wrong)} rows. Check each one: is the MODEL wrong, or the LABEL?").table(
+        wrong[["predicted", cfg.label_column, col]].head(cfg.show_mistakes)))
 
     if best == "tfidf":
         heading("What the model learned:")
-        top_words(model)
+        learned = top_words(model)
+        sections.append(Section("What the model learned").text(
+            "The words that push hardest towards each label. Odd words here (names, "
+            "places, formatting) mean the model learned a shortcut from your data.").table(
+            [{"label": k, "words": ", ".join(v)} for k, v in learned.items()]))
 
     if cfg.fit_on_all_data:
         say("\nRetraining on ALL labelled rows for the saved model...")
@@ -232,4 +267,6 @@ def run(cfg) -> Result:
     say(f"Saved model card to {card_path.resolve()}")
     say(f"Use it with:  osintml apply new_posts.csv --model {out}")
     used = [bundle["embedding_model"]] if bundle["embedding_model"] else []
-    return Result(models_used=used, rows_in=len(df), files=[Path(out), card_path])
+    result_section.facts({"Model file": str(out), "Model card": str(card_path)})
+    return Result(summary=sections, models_used=used, rows_in=len(df),
+                  files=[Path(out), card_path])

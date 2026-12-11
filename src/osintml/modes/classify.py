@@ -12,6 +12,7 @@ from ..console import die, heading, require, say, short
 from ..io import limit_rows, read_table
 from ..models import go_offline_if_ready, load_pipeline
 from ..options import add_batch_size_option, add_device_option
+from ..report import Section, posts_table
 from . import Result
 
 NAME = "classify"
@@ -103,4 +104,22 @@ def run(cfg) -> Result:
     unflagged = (df["flagged_labels"] == "").sum()
     say(f"\n{unflagged:,} of {len(df):,} posts reached no label at threshold "
         f"{cfg.threshold} - these need a human to read.")
-    return Result(frames={"results": df}, models_used=[cfg.model], rows_in=len(df))
+
+    thresholds = sorted({0.3, 0.5, 0.7, 0.9, cfg.threshold})
+    counts = [{"label": label, **{(f"{t} (yours)" if t == cfg.threshold else str(t)):
+                                  int((df[c] >= t).sum()) for t in thresholds}}
+              for label, c in zip(labels, score_cols)]
+    overview = Section("Zero-shot classification").facts({
+        "Labels": "; ".join(labels), "Hypothesis": cfg.hypothesis,
+        "Threshold": cfg.threshold, "Multi-label": "yes" if cfg.multi_label else "no",
+        "Posts classified": f"{len(df):,}",
+        "Posts reaching no label": f"{unflagged:,} - these need a human to read"})
+    overview.text("Scores say how well a post fits each label as worded here. Change the "
+                  "wording of a label and the scores change too.")
+    overview.table(counts, "Posts flagged at different thresholds")
+    sections = [overview]
+    for label, c in zip(labels, score_cols):
+        top = posts_table(df.nlargest(cfg.show_top, c), col, first=[c])
+        sections.append(Section(f"Top posts for '{label}'").table(top))
+    return Result(frames={"results": df}, summary=sections, models_used=[cfg.model],
+                  rows_in=len(df))

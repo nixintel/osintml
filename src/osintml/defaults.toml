@@ -19,6 +19,8 @@ text_column = "text"          # the post text
 account_column = "account"    # who posted each row
 time_column = "timestamp"     # when it was posted
 output_dir = "results"        # where output files go
+report = ""                   # also write an HTML report to this file, e.g. "report.html"
+                              # ("" = no report; on the command line: --report [FILE])
 offline = "auto"              # "auto" = work offline when every model needed is downloaded;
                               # true = never go online; false = always check for updates
 device = "auto"               # where models run: "auto" (GPU if PyTorch can use one, else CPU),

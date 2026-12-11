@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from ..console import die
 from ..options import add_embedding_options
+from ..report import Section
 from . import Result
 from ._cluster import find_topics, prepare
 
@@ -43,5 +44,9 @@ def run(cfg) -> Result:
     if len(df) < cfg.topics:
         die(f"Only {len(df)} posts - too few for {cfg.topics} topics. Use a lower --topics.")
     summary = find_topics(df, col, vectors, cfg)
-    return Result(frames={"posts": df, "summary": summary}, models_used=[cfg.model],
-                  rows_in=len(df))
+    overview = Section("Topics").text(
+        f"{len(df):,} posts split into {cfg.topics} topics by meaning, each named by its most "
+        f"typical words. The number of topics is your choice, not something the data "
+        f"decides: try a few values.").table(summary, f"{cfg.topics} topics")
+    return Result(frames={"posts": df, "summary": summary}, summary=[overview],
+                  models_used=[cfg.model], rows_in=len(df))

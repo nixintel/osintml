@@ -11,6 +11,7 @@ from ..console import die, heading, require, say, short
 from ..io import limit_rows, read_table
 from ..models import go_offline_if_ready, load_pipeline
 from ..options import add_batch_size_option, add_device_option
+from ..report import Section, report_table
 from . import Result
 
 NAME = "test-model"
@@ -146,11 +147,25 @@ def run(cfg) -> Result:
     say("Confusion matrix (rows = the real answer, columns = what the model said):")
     say(pd.crosstab(data["expected"].rename("actual"), data["predicted"]).to_string())
 
+    overview = Section("Model test").facts({
+        "Tested on": source, "Rows": f"{len(data):,}",
+        "Accuracy": f"{data['correct'].mean():.1%} ({data['correct'].sum()} of {len(data)})"})
+    overview.table(report_table(classification_report(
+        data["expected"], data["predicted"], zero_division=0, output_dict=True)),
+        "Per label")
+    overview.table(pd.crosstab(data["expected"].rename("actual"), data["predicted"])
+                   .reset_index(), "Confusion matrix (rows = the real answer)")
     hide = [w.lower() for w in (cfg.hide_words or [])]
     wrong = data[~data["correct"]]
-    wrong = wrong[~wrong["text"].str.lower().apply(lambda t: any(w in t for w in hide))]
+    hidden = wrong["text"].str.lower().map(lambda t: any(w in t for w in hide)).astype(bool)
+    wrong = wrong[~hidden]
     heading(f"Some mistakes (of {(~data['correct']).sum()}):")
     for _, row in wrong.head(cfg.show_mistakes).iterrows():
         say(f"  said {row['predicted']:<10} truth {row['expected']:<10} {short(row['text'], 70)}")
 
-    return Result(frames={"results": data}, models_used=[cfg.model], rows_in=len(data))
+    mistakes = Section("Some mistakes").text(
+        f"{(~data['correct']).sum()} mistakes in total. Examples containing hide_words are "
+        f"left out here (they are still in the output file).").table(
+        wrong[["predicted", "expected", "text"]].head(cfg.show_mistakes))
+    return Result(frames={"results": data}, summary=[overview, mistakes],
+                  models_used=[cfg.model], rows_in=len(data))

@@ -12,6 +12,7 @@ from ..console import die, heading, require, say, short, warn
 from ..io import limit_rows, read_table, resolve_path
 from ..models import embed_for, go_offline_if_ready
 from ..options import add_device_option
+from ..report import Section, posts_table
 from . import Result
 
 NAME = "apply"
@@ -96,6 +97,14 @@ def run(cfg) -> Result:
     df["predicted_label"] = [labels[i] for i in probabilities.argmax(axis=1)]
     df["confidence"] = probabilities.max(axis=1).round(4)
 
+    predicted_counts = df["predicted_label"].value_counts()
+    overview = Section("Classifier").facts({
+        "Model file": str(cfg.model), "Method": bundle["method"],
+        "Labels": ", ".join(labels), "Target label": target or "(none)",
+        "Threshold": cfg.threshold}).table(
+        [{"predicted label": k, "posts": int(n), "share": f"{n / len(df):.0%}"}
+         for k, n in predicted_counts.items()], "Predicted labels")
+    sections = [overview]
     heading("Predicted labels:")
     for label, n in df["predicted_label"].value_counts().items():
         say(f"  {label:<25} {n:>6}  ({n / len(df):.0%})")
@@ -108,12 +117,18 @@ def run(cfg) -> Result:
         say(f"{len(borderline):,} rows are borderline (0.4 - 0.6) - worth a human look, "
             f"and good candidates to label for retraining.")
         heading(f"Top {cfg.show_top} most likely '{target}':")
-        for _, row in df.drop_duplicates(col).nlargest(cfg.show_top, prob).iterrows():
+        top = df.drop_duplicates(col).nlargest(cfg.show_top, prob)
+        for _, row in top.iterrows():
             say(f"  {row[prob]:.2f}  {short(row[col])}")
+        overview.facts({"Flagged": f"{int(df['flagged'].sum()):,} posts",
+                        "Borderline (0.4 - 0.6)": f"{len(borderline):,} posts - worth a human "
+                                                  f"look, and good to label for retraining"})
+        sections.append(Section(f"Most likely '{target}'").table(
+            posts_table(top, col, first=[prob])))
         df = df.sort_values(prob, ascending=False)
         if cfg.only_flagged:
             df = df[df["flagged"]]
     else:
         say("\nNo --target-label set: saving predictions for every label.")
 
-    return Result(frames={"results": df}, models_used=used, rows_in=len(df))
+    return Result(frames={"results": df}, summary=sections, models_used=used, rows_in=len(df))
