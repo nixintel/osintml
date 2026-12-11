@@ -1,0 +1,69 @@
+"""Console output shared by every mode.
+
+Post text is untrusted and often contains square brackets (e.g. defanged
+"evil[.]com"), which rich would read as markup. So `say()` prints plain text,
+and anything styled goes through `escape()` first.
+"""
+
+from __future__ import annotations
+
+import sys
+
+from rich.console import Console
+from rich.markup import escape
+
+console = Console(highlight=False, soft_wrap=True)
+err_console = Console(stderr=True, highlight=False, soft_wrap=True)
+
+
+class OsintmlError(Exception):
+    """A problem the user can fix. cli.main() prints it without a traceback."""
+
+
+def die(message: str):
+    """Stop the current mode with a friendly error message."""
+    raise OsintmlError(message)
+
+
+def say(text: str = "") -> None:
+    """Print plain text (no markup)."""
+    console.print(text, markup=False)
+
+
+def note(text: str) -> None:
+    console.print(f"[dim]Note:[/dim] {escape(text)}")
+
+
+def warn(text: str) -> None:
+    console.print(f"[yellow]Warning:[/yellow] {escape(text)}")
+
+
+def heading(text: str) -> None:
+    console.print(f"\n[bold]{escape(text)}[/bold]")
+
+
+def error(text: str) -> None:
+    err_console.print(f"\n[bold red]ERROR:[/bold red] {escape(text)}\n")
+
+
+def short(text, length: int = 90) -> str:
+    text = str(text).replace("\n", " ")
+    return text if len(text) <= length else text[:length - 3] + "..."
+
+
+def require(module: str, extra: str) -> None:
+    """Exit with an install hint if an optional package is missing."""
+    import importlib.util
+    if importlib.util.find_spec(module) is None:
+        die(f"This needs the '{module}' package, which is not installed. Run:\n"
+            f'       pip install "osintml[{extra}]"')
+
+
+def use_utf8_output() -> None:
+    """Windows consoles default to a legacy code page; posts contain emoji."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass

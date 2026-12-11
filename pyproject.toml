@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "osintml"
+version = "0.1.0.dev0"
+description = "Machine learning tools for OSINT: classify, extract, search and cluster posts"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=2.0",
+    "rich>=13.0",
+    "platformdirs>=3.0",
+    "openpyxl>=3.1",
+    "tomli>=2.0; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+# PyTorch is NOT listed: install the CPU-only build first (much smaller):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+nlp = [
+    "transformers>=4.40,<5",
+    "sentence-transformers>=3.0,<6",
+    "scikit-learn>=1.3",
+    "joblib>=1.3",
+    "datasets>=2.19",
+    "hf_xet>=1.0",
+]
+ner = ["spacy>=3.7,<4"]
+all = ["osintml[nlp,ner]"]
+dev = ["pytest>=7", "ruff>=0.4"]
+
+[project.scripts]
+osintml = "osintml.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/osintml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: needs ML models; run with -m slow"]
+addopts = "-m 'not slow'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
