@@ -42,7 +42,8 @@ def add_arguments(p):
     g = p.add_argument_group("search")
     g.add_argument("--query", nargs="+", metavar="QUESTION",
                    help="one or more questions in quotes (default: the queries in the settings)")
-    g.add_argument("--query-file", metavar="FILE", help="file with one question per line")
+    g.add_argument("--query-file", metavar="FILE",
+                   help="file with one question per line (lines starting with # are ignored)")
     g.add_argument("--interactive", action=argparse.BooleanOptionalAction,
                    help="type questions one by one")
     g.add_argument("--top-k", type=int, help="results per query")
@@ -89,7 +90,8 @@ def gather_queries(cfg) -> list[str]:
         p = resolve_path(cfg.query_file)
         if not p.exists():
             die(f"Query file not found: {cfg.query_file}")
-        queries += [ln.strip() for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        lines = (ln.strip() for ln in p.read_text(encoding="utf-8").splitlines())
+        queries += [ln for ln in lines if ln and not ln.startswith("#")]   # skip comments
     if not queries and not cfg.interactive:
         queries = list(cfg.queries or [])
     return queries
