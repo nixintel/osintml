@@ -33,6 +33,10 @@ OUTPUT  your data plus one score column per label, best_label and flagged_labels
 DATA = True
 OUTPUTS = {"results": "output"}
 MODELS = [("model", "hf")]
+PROMPTS = [("labels", "Your labels, in plain English", "list"),
+           ("threshold", "Score needed to flag a label (0-1)", "float"),
+           ("max_posts", "How many posts to classify (0 = all; slow on a CPU)", "int"),
+           ("multi_label", "Can a post match several labels?", "bool")]
 
 
 def add_arguments(p):

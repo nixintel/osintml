@@ -46,6 +46,10 @@ OUTPUT  a .joblib model + a .json model card describing how it was made
 DATA = True
 OUTPUTS = {}
 MODELS = [("embedding_model", "st")]
+PROMPTS = [("label_column", "Which column holds your labels", "column"),
+           ("method", "Method", "choice", ["tfidf", "embeddings", "both"]),
+           ("extra_test", ("Labelled file from a DIFFERENT source, for an honest test "
+                           "('' = none)"), "file")]
 BUNDLE_FORMAT = 1
 
 

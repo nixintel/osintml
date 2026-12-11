@@ -44,6 +44,7 @@ OUTPUTS = {}
 MODELS = []          # the steps' models; see step_models()
 STEPS = ["selectors", "entities", "classify", "campaigns"]
 ROW = "_row"         # stable row id used to join step results back onto the posts
+PROMPTS = [("steps", "Steps to run", "list")]
 
 
 def add_arguments(p):

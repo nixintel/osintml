@@ -20,7 +20,11 @@ pip install "osintml[all] @ git+https://github.com/<you>/osintml"
 
 ## Use
 
+New to it? Run `osintml` on its own: a guided menu asks which job, which file and a few
+questions, runs it, and prints the command so you can type it directly next time.
+
 ```bash
+osintml                             # guided menu
 osintml --help                      # list the modes
 osintml classify posts.csv          # sort posts into your own categories (zero-shot)
 osintml sentiment posts.csv         # positive / negative

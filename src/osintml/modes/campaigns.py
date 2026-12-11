@@ -30,6 +30,9 @@ OUTPUT  your posts with a 'group' column + a summary with one row per group
 DATA = True
 OUTPUTS = {"posts": "output", "summary": "summary_output"}
 MODELS = [("model", "st")]
+PROMPTS = [("similarity", "How alike must posts be to group them (0-1)", "float"),
+           ("min_group_size", "Smallest group to report", "int"),
+           ("burst", "Posts per hour needed to flag a group", "float")]
 
 
 def add_arguments(p):

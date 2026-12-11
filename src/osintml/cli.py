@@ -35,7 +35,7 @@ class HelpFormatter(argparse.RawDescriptionHelpFormatter,
 AUTO_REPORT = "<mode>_report.html"
 
 ROOT_DESCRIPTION = """\
-Machine learning tools for OSINT. Pick a mode:
+Machine learning tools for OSINT. Run  osintml  on its own for a guided menu, or pick a mode:
 
   osintml MODE --help        options for one mode
   osintml init               write osintml.toml to change the defaults
@@ -184,10 +184,13 @@ def run_cli(argv) -> int:
     if file_cfg:
         check_unknown(file_cfg, builtin, str(config_file))
 
+    if not argv and sys.stdin.isatty() and sys.stdout.isatty():
+        from .menu import run_menu
+        return run_menu()
     parser = build_parser(builtin, file_cfg)
     cfg = parser.parse_args(argv)
     if not cfg.command:
-        parser.print_help()   # the guided menu will go here
+        parser.print_help()
         return 0
 
     mod = cfg._module

@@ -8,6 +8,7 @@ Every mode module exposes the same things, so cli, menu and triage can share the
     DATA = True                        # True = reads a file of posts and gets the common options
     OUTPUTS = {"selectors": "output"}  # Result frame name -> setting holding its file name
     MODELS = [("model", "hf")]         # settings naming a model, and its kind (see models.KINDS)
+    PROMPTS = [("threshold", "Score needed to flag", "float")]   # the guided menu's questions
     def add_arguments(parser): ...     # mode-specific options; defaults come from the config
     def run(cfg) -> Result: ...        # cfg = merged settings; compute and print, don't write files
 

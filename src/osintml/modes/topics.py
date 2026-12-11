@@ -27,6 +27,7 @@ OUTPUT  your posts with a 'topic' column + a summary with one row per topic
 DATA = True
 OUTPUTS = {"posts": "output", "summary": "summary_output"}
 MODELS = [("model", "st")]
+PROMPTS = [("topics", "How many topics", "int")]
 
 
 def add_arguments(p):

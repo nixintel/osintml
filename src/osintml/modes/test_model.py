@@ -34,6 +34,10 @@ OUTPUT  one row per example: text, truth, expected, predicted, confidence, corre
 DATA = True
 OUTPUTS = {"results": "output"}
 MODELS = [("model", "hf"), ("dataset", "hf-dataset")]
+PROMPTS = [("label_column", "Which column holds the right answers", "column"),
+           ("model", "Hugging Face model to test", "str"),
+           ("label_map", "Translate your labels to the model's (data=MODEL; none = by name)",
+            "list")]
 
 
 def add_arguments(p):

@@ -32,6 +32,8 @@ OUTPUT  your data plus score_<label>, label, confidence and sentiment_score
 DATA = True
 OUTPUTS = {"results": "output"}
 MODELS = [("model", "hf")]
+PROMPTS = [("group_by", "Average the sentiment by which column? ('' = none)", "column"),
+           ("max_posts", "How many posts (0 = all)", "int")]
 
 
 def add_arguments(p):

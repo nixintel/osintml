@@ -31,6 +31,8 @@ OUTPUT  one row per entity found + a counts file (mentions and posts per entity)
 DATA = True
 OUTPUTS = {"entities": "output", "counts": "counts_output"}
 MODELS = [("spacy_model", "spacy")]
+PROMPTS = [("types", "Entity types to keep", "list"),
+           ("search", "Show posts mentioning this entity ('' = none)", "str")]
 
 
 def add_arguments(p):

@@ -34,6 +34,8 @@ DATA = True
 OUTPUTS = {"results": "output"}
 MODELS = []          # the embedding model (if any) is named inside the saved model
 KNOWN_FORMATS = (1,)
+PROMPTS = [("model", "Model file made by train", "file"),
+           ("threshold", "Probability needed to flag a post (0-1)", "float")]
 
 
 def add_arguments(p):

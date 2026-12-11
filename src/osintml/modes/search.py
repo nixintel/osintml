@@ -34,6 +34,8 @@ OUTPUT  one row per result: query, rank, score, similar_copies + the post's colu
 DATA = True
 OUTPUTS = {"results": "output"}
 MODELS = [("model", "st")]
+PROMPTS = [("query", "Questions to search for", "list"),
+           ("top_k", "Results per question", "int")]
 
 
 def add_arguments(p):
