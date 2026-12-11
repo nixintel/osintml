@@ -118,6 +118,14 @@ def write_outputs(mod, cfg, result) -> list[Path]:
     return written
 
 
+def check_output_names(mod, cfg):
+    """Refuse an output file name before the run, not after minutes of work."""
+    from .io import check_table_name
+    for key in getattr(mod, "OUTPUTS", {}).values():
+        if getattr(cfg, key, ""):
+            check_table_name(getattr(cfg, key))
+
+
 def command_line(argv) -> str:
     import shlex
     return "osintml " + shlex.join(argv)
@@ -196,6 +204,7 @@ def run_cli(argv) -> int:
     mod = cfg._module
     cfg._config_file = str(config_file) if config_file else None
     cfg._builtin, cfg._file_cfg = builtin, file_cfg      # for modes that use other modes
+    check_output_names(mod, cfg)
     result = mod.run(cfg)
     if result is None:
         return 0

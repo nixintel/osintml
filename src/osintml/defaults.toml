@@ -12,9 +12,10 @@
 # the exception: if you keep that table, it replaces the built-in patterns.)
 
 [common]
-# Column names. If a name is not in your file, osintml guesses from common names
-# (text: message/content/body...; account: from/author/user...; time: date/created_at...)
-# and prints which column it used. Set account_column or time_column to "" for none.
+# Column names. If a file lacks the built-in name (text / account / timestamp), osintml
+# guesses from common names (text: message/content/body...; account: from/author/user...;
+# time: date/created_at...) and prints which column it used. A name you set here or on the
+# command line must exist. Set account_column or time_column to "" for none.
 text_column = "text"          # the post text
 account_column = "account"    # who posted each row
 time_column = "timestamp"     # when it was posted

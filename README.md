@@ -135,7 +135,8 @@ setting is reported, not silently ignored. Option names match the settings: `thr
   longest text. The account column (`account`, then `from`, `author`, `user`...) and the time
   column (`timestamp`, then `date`, `created_at`...) are found the same way. Each guess is
   printed. To choose them yourself, use `--text-column`, `--account-column` and `--time-column`
-  (`--account-column ''` for none).
+  (`--account-column ''` for none). A column you name must exist: a typo stops with the
+  list of columns instead of guessing.
 - **Only the text is required.** Accounts and times add features: shared selectors need
   accounts, and campaign burst detection needs both.
 - **Big files:** `--max-posts 500` analyses a random sample of 500 (`--no-sample` takes the

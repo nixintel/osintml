@@ -12,7 +12,7 @@ import os
 
 from ..config import output_path
 from ..console import OsintmlError, console, heading, say, warn
-from ..io import limit_rows, read_table, write_workbook
+from ..io import check_workbook_name, limit_rows, read_table, write_workbook
 from ..models import is_installed, models_needed, offline_setting
 from ..report import Section
 from . import Result
@@ -121,6 +121,7 @@ def run(cfg) -> Result:
         from ..console import die
         die(f"No steps to run. Choose from: {', '.join(STEPS)}")
 
+    check_workbook_name(cfg.output)          # before the slow steps, not after
     df, col = read_table(cfg.input, cfg.text_column)
     df = limit_rows(df, cfg.max_posts, cfg.sample)
     df[ROW] = range(len(df))

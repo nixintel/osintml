@@ -20,6 +20,9 @@ TIME_COLUMN_GUESSES = ["timestamp", "date", "time", "datetime", "created_at", "p
                        "published", "published_at"]
 MIN_TEXT_LENGTH = 15   # content guess: a text column's typical value is at least this long
 DATA_SUFFIXES = {".csv", ".tsv", ".xlsx", ".xls", ".json", ".jsonl", ".txt"}
+# The built-in column names (as in defaults.toml [common]). A missing column with
+# one of these names is guessed; a name the user chose must exist.
+DEFAULT_COLUMNS = {"text": "text", "account": "account", "time": "timestamp"}
 
 
 def resolve_path(path) -> Path:
@@ -89,6 +92,9 @@ def find_text_column(df, wanted: str, source: str = "the file") -> str:
     column of longest strings. Stops with a list of columns if nothing fits."""
     if wanted in df.columns:
         return wanted
+    if wanted != DEFAULT_COLUMNS["text"]:      # the user named it: don't guess
+        die(f"No column called '{wanted}' in {source}. Columns are: {list(df.columns)}\n"
+            f"       Check --text-column (or text_column in osintml.toml).")
     guess = guess_column(df.columns, "", TEXT_COLUMN_GUESSES)
     how = "its name"
     if guess is None:
@@ -134,14 +140,18 @@ def load_posts(cfg):
 def optional_column(df, wanted: str, kind: str, needed_for: str = "") -> str | None:
     """Find the account or time column (kind = "account" / "time").
 
-    "" means the user said there is none. Otherwise use `wanted` if present,
-    else guess from common names (from, author, date...) and say so.
+    "" means the user said there is none. Otherwise use `wanted` if present. If
+    `wanted` is the built-in name, guess from common names (from, author, date...)
+    and say so; a name the user chose must exist.
     """
     if not wanted:
         return None
     if wanted in df.columns:
         return wanted
     option = OPTIONS[kind]
+    if wanted != DEFAULT_COLUMNS[kind]:
+        die(f"No column called '{wanted}'. Columns are: {list(df.columns)}\n"
+            f"       Check {option} (or {kind}_column in osintml.toml), or use {option} '' for none.")
     guess = guess_column(df.columns, "", GUESSES[kind])
     if guess:
         note(f"no '{wanted}' column, using '{guess}' as the {kind} column. "
@@ -187,12 +197,23 @@ def excel_safe(df):
     return out
 
 
+def check_table_name(path):
+    """Stop early for an output file name write_table() would refuse."""
+    if Path(str(path)).suffix.lower() == ".xls":
+        die(f"Cannot write the old .xls format; use .xlsx instead: {path}")
+
+
+def check_workbook_name(path):
+    suffix = Path(str(path)).suffix.lower()
+    if suffix != ".xlsx":
+        die(f"A workbook must be saved as .xlsx, not {suffix or 'no extension'}: {path}")
+
+
 def write_workbook(frames: dict, path) -> Path:
     """Several tables in one .xlsx file, one sheet each (sheet names max 31 characters)."""
     import pandas as pd
     p = resolve_path(path)
-    if p.suffix.lower() != ".xlsx":
-        die(f"A workbook must be saved as .xlsx, not {p.suffix or 'no extension'}: {path}")
+    check_workbook_name(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     with pd.ExcelWriter(p) as writer:
         for name, df in frames.items():
@@ -205,8 +226,7 @@ def write_table(df, path) -> Path:
     p = resolve_path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     ext = p.suffix.lower()
-    if ext == ".xls":
-        die(f"Cannot write the old .xls format; use .xlsx instead: {path}")
+    check_table_name(path)
     if ext == ".xlsx":
         excel_safe(df).to_excel(p, index=False)
     elif ext == ".json":
