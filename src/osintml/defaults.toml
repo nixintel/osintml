@@ -55,7 +55,7 @@ model = "distilbert/distilbert-base-uncased-finetuned-sst-2-english"
 #   trained on tweets, has NEUTRAL (~500MB): "cardiffnlp/twitter-roberta-base-sentiment-latest"
 #   many languages (~1GB):                   "cardiffnlp/twitter-xlm-roberta-base-sentiment"
 max_posts = 0                 # 0 = all posts
-sample = true
+sample = false                # with max_posts: false = take the first ones, true = at random
 group_by = "category"         # column to average sentiment by (e.g. account). "" = none
 batch_size = 16
 show_top = 10                 # most negative / most positive posts to print
@@ -191,13 +191,14 @@ output = "classified.csv"
 
 [test-model]
 # Measure how well a ready-made model does on labelled data.
-input = ""                    # your labelled file. "" = use the dataset below
-dataset = "cardiffnlp/tweet_eval"   # a Hugging Face dataset...
-dataset_config = "sentiment"  # ...its sub-set ("" if it has none)...
+input = ""                    # your labelled file (or name one on the command line)
+dataset = ""                  # OR a Hugging Face dataset to test on instead of a file, e.g. "imdb"
+dataset_config = ""           # ...its sub-set ("" if it has none)...
 dataset_split = "test"        # ...and which split to test on
 label_column = "label"
 model = "distilbert/distilbert-base-uncased-finetuned-sst-2-english"
-label_map = { negative = "NEGATIVE", positive = "POSITIVE" }   # data label -> model label
+label_map = {}                # data label -> model label, e.g. { neg = "NEGATIVE", pos = "POSITIVE" }
+                              # {} = compare the labels by name (ignoring upper/lower case)
 max_posts = 500               # rows to test (random sample). 0 = all
 sample = true
 batch_size = 16

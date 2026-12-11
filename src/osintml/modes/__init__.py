@@ -19,7 +19,7 @@ import importlib
 from dataclasses import dataclass, field
 
 # Order here is the order in --help and in the guided menu.
-MODE_MODULES = ["selectors", "init"]
+MODE_MODULES = ["classify", "sentiment", "entities", "selectors", "test-model", "init"]
 
 
 @dataclass
@@ -32,4 +32,5 @@ class Result:
 
 
 def load_modes():
-    return [importlib.import_module(f"osintml.modes.{name}") for name in MODE_MODULES]
+    return [importlib.import_module(f"osintml.modes.{name.replace('-', '_')}")
+            for name in MODE_MODULES]

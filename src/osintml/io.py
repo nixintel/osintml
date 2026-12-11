@@ -141,7 +141,7 @@ def optional_column(df, wanted: str, kind: str, needed_for: str = "") -> str | N
     return None
 
 
-def limit_rows(df, max_rows: int, sample: bool, seed: int = 42):
+def limit_rows(df, max_rows: int, sample: bool, seed: int = 0):
     """Keep at most max_rows rows (0 = all), picked at random or from the top."""
     if not max_rows or len(df) <= max_rows:
         return df

@@ -10,8 +10,9 @@ import argparse
 import re
 import time
 
-from ..console import die, heading, require, say, short
+from ..console import die, heading, say, short
 from ..io import limit_rows, optional_column, read_table, resolve_path
+from ..models import load_spacy
 from . import Result
 
 NAME = "selectors"
@@ -178,13 +179,7 @@ def run(cfg) -> Result:
              for label, term in load_watchlist(cfg.watchlist, cfg.watch)]
     nlp = None
     if cfg.ner:
-        require("spacy", "ner")
-        import spacy
-        try:
-            nlp = spacy.load(cfg.spacy_model, disable=["parser", "lemmatizer"])
-        except OSError:
-            die(f"spaCy model '{cfg.spacy_model}' is not installed. Run:\n"
-                f"       osintml models download {cfg.spacy_model}")
+        nlp = load_spacy(cfg.spacy_model)
 
     df, col = read_table(cfg.input, cfg.text_column)
     df = limit_rows(df, cfg.max_posts, cfg.sample)

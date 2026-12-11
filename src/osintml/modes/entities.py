@@ -1,0 +1,91 @@
+"""entities - find people, organisations and places with spaCy named-entity recognition.
+
+Ported from level2_pretrained/extract_entities.py.
+"""
+
+from __future__ import annotations
+
+import time
+
+from ..console import die, heading, note, say, short
+from ..io import limit_rows, read_table
+from ..models import load_spacy
+from . import Result
+
+NAME = "entities"
+HELP = "Find people, organisations, places and dates mentioned in posts"
+DESCRIPTION = """\
+Uses a spaCy named-entity recognition (NER) model to tag people, organisations,
+places, dates and more, then counts the most mentioned ones. --search prints
+every post that mentions one entity.
+
+EXAMPLES
+  osintml entities posts.csv
+  osintml entities posts.csv --types PERSON ORG
+  osintml entities posts.csv --search "Contoso Bank"
+  osintml entities report.txt --spacy-model en_core_web_md
+
+OUTPUT  one row per entity found + a counts file (mentions and posts per entity)
+"""
+DATA = True
+OUTPUTS = {"entities": "output", "counts": "counts_output"}
+
+
+def add_arguments(p):
+    g = p.add_argument_group("entities")
+    g.add_argument("--spacy-model", help="spaCy model (download with: python -m spacy download NAME)")
+    g.add_argument("--types", nargs="+", metavar="TYPE", help="entity types to keep")
+    g.add_argument("--keep-columns", nargs="*", metavar="COLUMN",
+                   help="columns copied into the output if present")
+    g.add_argument("--search", metavar="ENTITY", help="show posts mentioning this entity")
+    g.add_argument("--top-n", type=int, help="most common entities to print per type")
+    g.add_argument("--counts-output", help="entity counts file ('' = don't save)")
+
+
+def run(cfg) -> Result:
+    import pandas as pd
+
+    nlp = load_spacy(cfg.spacy_model)
+    df, col = read_table(cfg.input, cfg.text_column)
+    df = limit_rows(df, cfg.max_posts, cfg.sample)
+
+    known = set(nlp.get_pipe("ner").labels) if "ner" in nlp.pipe_names else set()
+    unknown = [t for t in cfg.types if t not in known]
+    if unknown:
+        note(f"this model has no {unknown} entities. It knows: {sorted(known)}")
+    wanted = set(cfg.types)
+
+    keep = [c for c in (cfg.keep_columns or []) if c in df.columns]
+    rows = []
+    start = time.time()
+    for i, doc in enumerate(nlp.pipe(df[col], batch_size=256)):
+        for ent in doc.ents:
+            if ent.label_ in wanted:
+                rows.append({"row": i, **{c: df.at[i, c] for c in keep},
+                             "entity": ent.text.strip(), "type": ent.label_})
+    say(f"Found {len(rows):,} entities in {time.time() - start:.1f} seconds")
+    if not rows:
+        die("No entities found. Try more --types, or check the --text-column.")
+
+    entities = pd.DataFrame(rows)
+    counts = (entities.groupby(["type", "entity"]).agg(mentions=("row", "size"),
+                                                         posts=("row", "nunique"))
+              .reset_index().sort_values(["type", "mentions"], ascending=[True, False]))
+
+    heading("Most mentioned:")
+    for label in cfg.types:
+        top = counts[counts["type"] == label].head(cfg.top_n)
+        if len(top):
+            listing = ", ".join(f"{e} ({n})" for e, n in zip(top["entity"], top["mentions"]))
+            say(f"  {label:<7} {listing}")
+
+    if cfg.search:
+        ids = set(entities[entities["entity"].str.lower() == cfg.search.lower()]["row"])
+        hits = df.loc[sorted(ids)]
+        heading(f"{len(hits)} posts mention '{cfg.search}':")
+        for _, row in hits.head(25).iterrows():
+            extra = " ".join(str(row[c]) for c in keep if c != "post_id")
+            say(f"  {extra:<35} {short(row[col], 70)}")
+
+    return Result(frames={"entities": entities, "counts": counts},
+                  models_used=[cfg.spacy_model], rows_in=len(df))
