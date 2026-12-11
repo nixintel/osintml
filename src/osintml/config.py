@@ -85,6 +85,24 @@ def settings_for(mode: str, builtin: dict, file_cfg: dict | None = None) -> dict
     return merged
 
 
+# Settings that are a score, probability or similarity: they only make sense from 0 to 1.
+FRACTION_SETTINGS = ("threshold", "min_score", "duplicate_similarity", "similarity")
+
+
+def check_ranges(cfg):
+    """Stop on a 0-1 setting outside 0-1, from the command line or a settings file."""
+    for name in FRACTION_SETTINGS:
+        value = getattr(cfg, name, None)
+        if value is None:
+            continue
+        option = "--" + name.replace("_", "-")
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            die(f"{option} must be a number between 0 and 1, not {value!r}")
+        if not 0 <= value <= 1:
+            die(f"{option} must be between 0 and 1, not {value}\n"
+                f"       (check the command line, or {name} in osintml.toml)")
+
+
 def output_path(name: str, output_dir: str) -> Path:
     """A bare file name goes in output_dir; a path with a folder is used as given."""
     if not name:

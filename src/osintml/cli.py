@@ -17,6 +17,7 @@ from pathlib import Path
 from . import __version__
 from .config import (
     builtin_defaults,
+    check_ranges,
     check_unknown,
     find_config_file,
     load_file,
@@ -204,6 +205,7 @@ def run_cli(argv) -> int:
     mod = cfg._module
     cfg._config_file = str(config_file) if config_file else None
     cfg._builtin, cfg._file_cfg = builtin, file_cfg      # for modes that use other modes
+    check_ranges(cfg)
     check_output_names(mod, cfg)
     result = mod.run(cfg)
     if result is None:

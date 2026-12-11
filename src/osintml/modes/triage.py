@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 import os
 
-from ..config import output_path
+from ..config import check_ranges, output_path
 from ..console import OsintmlError, console, heading, say, warn
 from ..io import check_workbook_name, limit_rows, read_table, write_workbook
 from ..models import is_installed, models_needed, offline_setting
@@ -65,6 +65,7 @@ def step_config(cfg, step, df, text_column):
     from ..cli import build_parser
     parser = build_parser(cfg._builtin, cfg._file_cfg)
     step_cfg = parser.parse_args([step, str(cfg.input)])
+    check_ranges(step_cfg)
     for key in ("account_column", "time_column", "offline", "output_dir", "device",
                 "embedding_cache", "cache_dir"):
         if hasattr(cfg, key) and hasattr(step_cfg, key):
