@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check src
+
+  build:
+    # Build the wheel, install it in a clean environment, and smoke-test the parts
+    # that need no ML models (the tests themselves are kept out of the public repo).
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build
+        run: |
+          pip install build
+          python -m build
+      - name: Install the wheel
+        run: pip install dist/*.whl
+      - name: Smoke test
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          mkdir smoke && cd smoke
+          osintml --version
+          osintml --help
+          osintml selectors --help
+          osintml init
+          test -f osintml.toml
+          # doctor exits 1 when models are missing (expected here), never more
+          osintml doctor --mode selectors || test $? -eq 1
+          printf 'text,account\n"Send BTC to bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq","alice"\n"Pay bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq now","bob"\n"Mail me at someone@example.com","carol"\n' > posts.csv
+          osintml selectors posts.csv --no-ner --report
+          test -f results/selectors_report.html
+          ls results
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        with:
+          name: dist
+          path: dist/
