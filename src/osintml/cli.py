@@ -157,7 +157,7 @@ def run_cli(argv) -> int:
     if result is None:
         return 0
     if getattr(mod, "DATA", False):
-        written = write_outputs(mod, cfg, result)
+        written = write_outputs(mod, cfg, result) + [Path(f) for f in result.files]
         write_run_config(mod, cfg, result, written, argv)
     return result.exit_code
 

@@ -121,6 +121,7 @@ queries = [
     "where and when is the demonstration happening",
 ]
 query_file = ""               # optional: a text file with one question per line
+interactive = false           # true = type questions one by one after the ones above
 top_k = 10                    # results per query
 min_score = 0.0               # drop results below this similarity
 collapse_duplicates = true    # fold near-identical results into one line (shows how many)
@@ -174,7 +175,9 @@ ngram_max = 2                 # tfidf only: 1 = single words, 2 = also word pair
 fit_on_all_data = true        # after evaluating, retrain on ALL rows before saving
 show_mistakes = 10            # test mistakes to print
 seed = 42
-output = "my_classifier.joblib"
+max_posts = 0                 # 0 = all labelled rows
+sample = true
+output = "my_classifier.joblib"   # also writes my_classifier.json, the model card
 
 
 [apply]

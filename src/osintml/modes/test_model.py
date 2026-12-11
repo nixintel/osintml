@@ -32,6 +32,7 @@ OUTPUT  one row per example: text, truth, expected, predicted, confidence, corre
 """
 DATA = True
 OUTPUTS = {"results": "output"}
+MODELS = [("model", "hf"), ("dataset", "hf-dataset")]
 
 
 def add_arguments(p):

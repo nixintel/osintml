@@ -7,6 +7,7 @@ Every mode module exposes the same things, so cli, menu and triage can share the
     DESCRIPTION = "longer help with EXAMPLES" (optional)
     DATA = True                        # True = reads a file of posts and gets the common options
     OUTPUTS = {"selectors": "output"}  # Result frame name -> setting holding its file name
+    MODELS = [("model", "hf")]         # settings naming a model, and its kind (see models.KINDS)
     def add_arguments(parser): ...     # mode-specific options; defaults come from the config
     def run(cfg) -> Result: ...        # cfg = merged settings; compute and print, don't write files
 
@@ -19,7 +20,8 @@ import importlib
 from dataclasses import dataclass, field
 
 # Order here is the order in --help and in the guided menu.
-MODE_MODULES = ["classify", "sentiment", "entities", "selectors", "test-model", "init"]
+MODE_MODULES = ["classify", "sentiment", "entities", "selectors", "search", "campaigns",
+                "topics", "train", "apply", "test-model", "init"]
 
 
 @dataclass
@@ -28,6 +30,7 @@ class Result:
     summary: list = field(default_factory=list)      # report sections (HTML report)
     models_used: list = field(default_factory=list)  # model names, for the report/run config
     rows_in: int | None = None                       # rows analysed, after max_posts
+    files: list = field(default_factory=list)        # other files the mode wrote itself
     exit_code: int = 0
 
 

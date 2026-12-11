@@ -30,6 +30,7 @@ OUTPUT  your data plus score_<label>, label, confidence and sentiment_score
 """
 DATA = True
 OUTPUTS = {"results": "output"}
+MODELS = [("model", "hf")]
 
 
 def add_arguments(p):

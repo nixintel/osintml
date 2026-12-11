@@ -11,3 +11,6 @@ dist/
 
 # osintml output
 results/
+
+# Tests and test data stay local (not in the public repo)
+tests/

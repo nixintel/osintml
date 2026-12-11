@@ -90,6 +90,9 @@ def run(cfg) -> Result: ...             # cfg = merged settings namespace; retur
 # Result = dataclass(frames: dict[str, DataFrame], summary: list[report sections], models_used: list[str])
 ```
 `cli.py` handles writing `frames` to `--output` and the `--report` sections. Modes only compute and print.
+Added while building: `OUTPUTS = {frame: setting}` (which setting names each frame's file),
+`MODELS = [(setting, kind)]` (the registry is built from these, so it follows the user's config),
+`DATA` (gets the common input/output options), and `Result.files` for files a mode writes itself (`train`).
 This is what makes `triage` possible: it calls the other modes' `run()` and merges their Results.
 
 ## Port the existing code (reuse; do not rewrite)

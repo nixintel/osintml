@@ -11,3 +11,13 @@ def add_device_option(group):
 def add_batch_size_option(group):
     group.add_argument("--batch-size", type=int,
                        help="posts per batch; lower this if you run out of memory")
+
+
+def add_embedding_options(group, model_help="sentence-transformers model"):
+    import argparse
+    group.add_argument("--model", help=model_help)
+    add_device_option(group)
+    group.add_argument("--cache", dest="embedding_cache", action=argparse.BooleanOptionalAction,
+                       help="save embeddings so a re-run on the same posts is instant")
+    group.add_argument("--cache-dir", metavar="FOLDER",
+                       help="where to save them ('' = your user cache folder)")

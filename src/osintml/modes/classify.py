@@ -31,6 +31,7 @@ OUTPUT  your data plus one score column per label, best_label and flagged_labels
 """
 DATA = True
 OUTPUTS = {"results": "output"}
+MODELS = [("model", "hf")]
 
 
 def add_arguments(p):

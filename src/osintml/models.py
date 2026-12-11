@@ -161,3 +161,96 @@ def load_spacy(name: str, disable=("parser", "lemmatizer")):
     except OSError:
         die(f"spaCy model '{name}' is not installed. Run:\n"
             f"       python -m spacy download {name}")
+
+
+# ----------------------------------------------------------------------------
+# Which models each mode needs (the registry, built from each mode's MODELS)
+# ----------------------------------------------------------------------------
+KINDS = {"hf": "Hugging Face model", "st": "sentence-transformers model",
+         "spacy": "spaCy package", "hf-dataset": "Hugging Face dataset"}
+
+
+def models_needed(mod, settings) -> list[tuple[str, str]]:
+    """(name, kind) of every model a mode will load with these settings.
+
+    Each mode lists the settings that name a model: MODELS = [("model", "hf")].
+    Reading the names from the settings means a model changed in osintml.toml
+    is the one that gets downloaded and checked.
+    """
+    get = settings.get if isinstance(settings, dict) else lambda k, d=None: getattr(settings, k, d)
+    needed = []
+    for key, kind in getattr(mod, "MODELS", []):
+        name = get(key, "")
+        if name and (name, kind) not in needed:
+            needed.append((name, kind))
+    return needed
+
+
+# ----------------------------------------------------------------------------
+# Sentence embeddings (ported from the lab tools), with an on-disk cache
+# ----------------------------------------------------------------------------
+_EMBEDDERS = {}
+
+
+def embedding_cache_dir(cache_dir: str = "", enabled: bool = True) -> Path | None:
+    """Where embeddings are saved: cache_dir/embeddings, or the user cache folder."""
+    if not enabled:
+        return None
+    if cache_dir:
+        return Path(cache_dir).expanduser() / "embeddings"
+    from platformdirs import user_cache_dir
+    return Path(user_cache_dir("osintml", appauthor=False)) / "embeddings"
+
+
+def load_embedder(model_name: str, device_setting: str = "auto"):
+    require("sentence_transformers", "nlp")
+    key = (model_name, device_setting)
+    if key not in _EMBEDDERS:
+        quiet_hf()
+        device = resolve_device(device_setting)
+        from sentence_transformers import SentenceTransformer
+        try:
+            _EMBEDDERS[key] = SentenceTransformer(model_name, device=device)
+        except Exception as e:  # noqa: BLE001
+            if os.environ.get("HF_HUB_OFFLINE") == "1" and not model_is_downloaded(model_name):
+                die(f"Embedding model '{model_name}' is not downloaded and osintml is "
+                    f"working offline.\n       Run once while online to download it.")
+            die(f"Could not load embedding model '{model_name}'. The first run needs "
+                f"internet to download it.\n       Details: {e}")
+    return _EMBEDDERS[key]
+
+
+def embedding_cache_key(texts, model_name: str) -> str:
+    import hashlib
+    return hashlib.md5("\n".join([model_name, *texts]).encode("utf-8")).hexdigest()[:16]
+
+
+def embed_texts(texts, model_name: str, cache_folder: Path | None = None,
+                device_setting: str = "auto"):
+    """Turn texts into meaning-vectors. Results are cached so re-runs are instant."""
+    import time
+
+    import numpy as np
+
+    from .console import say
+    texts = [str(t) for t in texts]
+    cache = (Path(cache_folder) / f"{embedding_cache_key(texts, model_name)}.npy"
+             if cache_folder else None)
+    if cache and cache.exists():
+        say(f"Re-using saved embeddings ({cache})")
+        return np.load(cache)
+    model = load_embedder(model_name, device_setting)
+    start = time.time()
+    vectors = model.encode(texts, batch_size=64, normalize_embeddings=True,
+                           show_progress_bar=len(texts) > 2000, convert_to_numpy=True)
+    say(f"Embedded {len(texts):,} texts in {time.time() - start:.1f} seconds")
+    if cache:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        np.save(cache, vectors)
+    return vectors
+
+
+def embed_for(cfg, texts, model_name: str | None = None):
+    """embed_texts() with the cache and device from the settings."""
+    return embed_texts(texts, model_name or cfg.model,
+                       embedding_cache_dir(cfg.cache_dir, cfg.embedding_cache), cfg.device)

@@ -29,6 +29,7 @@ OUTPUT  one row per entity found + a counts file (mentions and posts per entity)
 """
 DATA = True
 OUTPUTS = {"entities": "output", "counts": "counts_output"}
+MODELS = [("spacy_model", "spacy")]
 
 
 def add_arguments(p):

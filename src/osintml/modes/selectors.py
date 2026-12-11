@@ -41,6 +41,7 @@ OUTPUT  selectors file (one row per selector found) + shared-selector pivot file
 """
 DATA = True
 OUTPUTS = {"selectors": "output", "shared_selectors": "pivot_output"}
+MODELS = []          # spacy_model is only used with --ner
 
 # Selector types whose value is compared case-insensitively.
 CASE_INSENSITIVE = ("EMAIL", "HANDLE", "TELEGRAM", "URL")

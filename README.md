@@ -22,7 +22,16 @@ pip install "osintml[all] @ git+https://github.com/<you>/osintml"
 
 ```bash
 osintml --help                      # list the modes
+osintml classify posts.csv          # sort posts into your own categories (zero-shot)
+osintml sentiment posts.csv         # positive / negative
+osintml entities posts.csv          # people, organisations, places
 osintml selectors posts.csv         # wallets, emails, IPs, handles... and who shares them
+osintml search posts.csv --query "selling stolen passwords"   # search by meaning
+osintml campaigns posts.csv         # coordinated near-identical posting
+osintml topics posts.csv            # what is this dataset about?
+osintml train labelled.csv          # train your own classifier...
+osintml apply new_posts.csv         # ...and run it on new posts
+osintml test-model labelled.csv     # how accurate is a ready-made model?
 osintml init                        # write osintml.toml to change the defaults
 ```
 
