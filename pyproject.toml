@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.18"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -8,6 +8,8 @@ version = "0.1.0"
 description = "Machine learning tools for OSINT: classify, extract, search and cluster posts"
 readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "pandas>=2.0",
     "rich>=13.0",
@@ -30,6 +32,10 @@ nlp = [
 ner = ["spacy>=3.7,<4"]
 all = ["osintml[nlp,ner]"]
 dev = ["pytest>=7", "ruff>=0.4"]
+
+[project.urls]
+Homepage = "https://github.com/nixintel/osintml"
+Issues = "https://github.com/nixintel/osintml/issues"
 
 [project.scripts]
 osintml = "osintml.cli:main"

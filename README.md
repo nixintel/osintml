@@ -41,11 +41,11 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu
 **2. osintml** with everything:
 
 ```bash
-pip install "osintml[all] @ git+https://github.com/<you>/osintml"
+pip install "osintml[all] @ git+https://github.com/nixintel/osintml"
 ```
 
 Smaller installs work too. `selectors` needs no ML packages at all
-(`pip install git+https://github.com/<you>/osintml`), `[nlp]` adds the Hugging Face and
+(`pip install git+https://github.com/nixintel/osintml`), `[nlp]` adds the Hugging Face and
 scikit-learn modes, and `[ner]` adds spaCy for `entities`. If a mode's packages are missing, it
 tells you which `pip install` line fixes it.
 
@@ -187,7 +187,7 @@ Python code.
 
 ```bash
 pip download torch --index-url https://download.pytorch.org/whl/cpu -d wheels
-pip download "osintml[all] @ git+https://github.com/<you>/osintml" -d wheels
+pip download "osintml[all] @ git+https://github.com/nixintel/osintml" -d wheels
 ```
 
 Use the same operating system and Python version as the offline computer. Copy the `wheels`
@@ -249,3 +249,8 @@ each script is now a section of `osintml.toml`:
 
 With the same settings, results match the scripts. Models trained with `train_classifier.py`
 load in `osintml apply`, and the other way round.
+
+## Licence
+
+osintml is released under the [MIT licence](LICENSE). The models it downloads are not part of
+osintml: each comes with its own licence, shown on its Hugging Face or spaCy page.
