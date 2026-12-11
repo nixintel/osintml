@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 
 from ..console import die, heading, note, say, short
-from ..io import limit_rows, read_table
+from ..io import limit_rows, load_posts
 from ..models import load_spacy
 from ..report import Section, posts_table
 from . import Result
@@ -48,7 +48,7 @@ def run(cfg) -> Result:
     import pandas as pd
 
     nlp = load_spacy(cfg.spacy_model)
-    df, col = read_table(cfg.input, cfg.text_column)
+    df, col = load_posts(cfg)
     df = limit_rows(df, cfg.max_posts, cfg.sample)
 
     known = set(nlp.get_pipe("ner").labels) if "ner" in nlp.pipe_names else set()

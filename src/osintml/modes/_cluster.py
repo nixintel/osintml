@@ -9,7 +9,7 @@ from __future__ import annotations
 import time
 
 from ..console import heading, note, require, say, short
-from ..io import limit_rows, optional_column, read_table
+from ..io import limit_rows, load_posts, optional_column
 from ..models import embed_for, go_offline_if_ready
 
 
@@ -23,7 +23,7 @@ def prepare(cfg, needs_sklearn=False):
         require("sklearn", "nlp")
     import pandas as pd
 
-    df, col = read_table(cfg.input, cfg.text_column)
+    df, col = load_posts(cfg)
     df = limit_rows(df, cfg.max_posts, cfg.sample)
     account_col = optional_column(df, cfg.account_column, "account",
                                   needed_for="account information")

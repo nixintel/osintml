@@ -11,7 +11,7 @@ import re
 import time
 
 from ..console import die, heading, say, short
-from ..io import limit_rows, optional_column, read_table, resolve_path
+from ..io import limit_rows, load_posts, optional_column, resolve_path
 from ..models import load_spacy
 from ..report import Section
 from . import Result
@@ -183,7 +183,7 @@ def run(cfg) -> Result:
     if cfg.ner:
         nlp = load_spacy(cfg.spacy_model)
 
-    df, col = read_table(cfg.input, cfg.text_column)
+    df, col = load_posts(cfg)
     df = limit_rows(df, cfg.max_posts, cfg.sample)
     account_col = optional_column(df, cfg.account_column, "account",
                                   needed_for="the shared-selector pivot")

@@ -125,7 +125,7 @@ def go_offline_if_ready(setting, models=(), datasets=()) -> bool:
         if mode is True:
             die("Working offline, but these are not downloaded yet:\n"
                 + "".join(f"         {m}\n" for m in missing)
-                + "       Run once while online (without --offline) to download them.")
+                + "       While online, run:  osintml models download --all")
         return False
     os.environ["HF_HUB_OFFLINE"] = "1"
     if datasets:
@@ -160,7 +160,7 @@ def load_spacy(name: str, disable=("parser", "lemmatizer")):
         return spacy.load(name, disable=list(disable))
     except OSError:
         die(f"spaCy model '{name}' is not installed. Run:\n"
-            f"       python -m spacy download {name}")
+            f"       osintml models download {name}")
 
 
 # ----------------------------------------------------------------------------
@@ -279,3 +279,85 @@ def model_revision(name: str) -> str:
     if dataset_is_downloaded(name):
         return "downloaded dataset"
     return "not downloaded"
+
+
+# ----------------------------------------------------------------------------
+# Registry across modes, and install checks (used by models, doctor, triage)
+# ----------------------------------------------------------------------------
+def registry(builtin: dict, file_cfg: dict | None = None, mode_names=None) -> list[dict]:
+    """Every model the modes need with the current settings.
+
+    Returns [{"name", "kind", "modes": [...]}], one entry per model.
+    """
+    from .config import settings_for
+    from .modes import load_modes
+    entries: dict = {}
+    for mod in load_modes():
+        if mode_names and mod.NAME not in mode_names:
+            continue
+        for name, kind in models_needed(mod, settings_for(mod.NAME, builtin, file_cfg)):
+            entry = entries.setdefault((name, kind), {"name": name, "kind": kind, "modes": []})
+            entry["modes"].append(mod.NAME)
+    return list(entries.values())
+
+
+def spacy_package_dir(name: str) -> Path | None:
+    import importlib.util
+    try:
+        spec = importlib.util.find_spec(name)
+    except (ImportError, ValueError):
+        return None
+    if spec is None or not spec.submodule_search_locations:
+        return None
+    return Path(next(iter(spec.submodule_search_locations)))
+
+
+def is_installed(name: str, kind: str) -> bool:
+    if kind in ("hf", "st"):
+        return model_is_downloaded(name)
+    if kind == "spacy":
+        return Path(name).expanduser().is_dir() or spacy_package_dir(name) is not None
+    if kind == "hf-dataset":
+        return dataset_is_downloaded(name)
+    return False
+
+
+def folder_size(path: Path) -> int:
+    total = 0
+    for p in Path(path).rglob("*"):
+        try:
+            if p.is_file() and not p.is_symlink():
+                total += p.stat().st_size
+        except OSError:
+            pass
+    return total
+
+
+def model_folder(name: str, kind: str) -> Path | None:
+    """Where a model lives on this computer (None if not downloaded)."""
+    if not is_installed(name, kind):
+        return None
+    if Path(name).expanduser().is_dir():
+        return Path(name).expanduser()
+    if kind in ("hf", "st"):
+        return hub_cache() / ("models--" + name.replace("/", "--"))
+    if kind == "spacy":
+        return spacy_package_dir(name)
+    if kind == "hf-dataset":
+        cache = os.environ.get("HF_DATASETS_CACHE") or os.path.join(hf_home(), "datasets")
+        return Path(cache) / name.replace("/", "___")
+    return None
+
+
+def human_size(n: int | None) -> str:
+    if n is None:
+        return ""
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return f"{n:,.0f} {unit}" if unit in ("B", "KB") else f"{n:,.1f} {unit}"
+        n /= 1024
+    return ""
+
+
+def install_hint(name: str, kind: str) -> str:
+    return f"osintml models download {name}" + ("" if kind != "hf-dataset" else " --kind hf-dataset")

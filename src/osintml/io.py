@@ -120,6 +120,17 @@ GUESSES = {"account": ACCOUNT_COLUMN_GUESSES, "time": TIME_COLUMN_GUESSES}
 OPTIONS = {"account": "--account-column", "time": "--time-column"}
 
 
+def load_posts(cfg):
+    """The posts for a mode: read from cfg.input, or the table triage already loaded.
+
+    Returns (df, text_column) like read_table().
+    """
+    shared = getattr(cfg, "_df", None)
+    if shared is not None:
+        return shared.copy(), cfg.text_column
+    return read_table(cfg.input, cfg.text_column)
+
+
 def optional_column(df, wanted: str, kind: str, needed_for: str = "") -> str | None:
     """Find the account or time column (kind = "account" / "time").
 
@@ -154,12 +165,50 @@ def limit_rows(df, max_rows: int, sample: bool, seed: int = 0):
     return df
 
 
+EXCEL_MAX_CELL = 32_767
+
+
+def excel_safe(df):
+    """A copy Excel can store: no control characters, no time zones, no huge cells.
+
+    Scraped posts often contain control characters, which openpyxl refuses to write.
+    """
+    import pandas as pd
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+    out = df.copy()
+    out.columns = [ILLEGAL_CHARACTERS_RE.sub("", str(c)) for c in out.columns]
+    for c in out.columns:
+        s = out[c]
+        if isinstance(s.dtype, pd.DatetimeTZDtype):
+            out[c] = s.dt.tz_convert("UTC").dt.tz_localize(None)
+        elif s.dtype == object or pd.api.types.is_string_dtype(s):
+            out[c] = s.map(lambda v: ILLEGAL_CHARACTERS_RE.sub("", v)[:EXCEL_MAX_CELL]
+                           if isinstance(v, str) else v)
+    return out
+
+
+def write_workbook(frames: dict, path) -> Path:
+    """Several tables in one .xlsx file, one sheet each (sheet names max 31 characters)."""
+    import pandas as pd
+    p = resolve_path(path)
+    if p.suffix.lower() != ".xlsx":
+        die(f"A workbook must be saved as .xlsx, not {p.suffix or 'no extension'}: {path}")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with pd.ExcelWriter(p) as writer:
+        for name, df in frames.items():
+            excel_safe(df).to_excel(writer, sheet_name=str(name)[:31], index=False)
+    say(f"Saved {len(frames)} sheets to {p.resolve()}")
+    return p
+
+
 def write_table(df, path) -> Path:
     p = resolve_path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     ext = p.suffix.lower()
-    if ext in (".xlsx", ".xls"):
-        df.to_excel(p, index=False)
+    if ext == ".xls":
+        die(f"Cannot write the old .xls format; use .xlsx instead: {path}")
+    if ext == ".xlsx":
+        excel_safe(df).to_excel(p, index=False)
     elif ext == ".json":
         df.to_json(p, orient="records", indent=2, force_ascii=False, date_format="iso")
     elif ext == ".jsonl":

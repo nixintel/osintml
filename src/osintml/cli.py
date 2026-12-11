@@ -67,7 +67,7 @@ def build_parser(builtin: dict, file_cfg: dict):
     root = argparse.ArgumentParser(prog="osintml", description=ROOT_DESCRIPTION,
                                    formatter_class=argparse.RawDescriptionHelpFormatter)
     root.add_argument("--version", action="version", version=f"osintml {__version__}")
-    sub = root.add_subparsers(dest="mode", metavar="MODE", title="modes")
+    sub = root.add_subparsers(dest="command", metavar="MODE", title="modes")
     for mod in load_modes():
         description = mod.HELP + ("\n\n" + mod.DESCRIPTION if getattr(mod, "DESCRIPTION", "")
                                   else "")
@@ -186,12 +186,13 @@ def run_cli(argv) -> int:
 
     parser = build_parser(builtin, file_cfg)
     cfg = parser.parse_args(argv)
-    if not cfg.mode:
+    if not cfg.command:
         parser.print_help()   # the guided menu will go here
         return 0
 
     mod = cfg._module
     cfg._config_file = str(config_file) if config_file else None
+    cfg._builtin, cfg._file_cfg = builtin, file_cfg      # for modes that use other modes
     result = mod.run(cfg)
     if result is None:
         return 0

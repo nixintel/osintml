@@ -32,7 +32,20 @@ osintml topics posts.csv            # what is this dataset about?
 osintml train labelled.csv          # train your own classifier...
 osintml apply new_posts.csv         # ...and run it on new posts
 osintml test-model labelled.csv     # how accurate is a ready-made model?
+osintml triage posts.csv            # selectors + entities + classify + campaigns -> one workbook
 osintml init                        # write osintml.toml to change the defaults
+```
+
+Add `--report` to any of them for a self-contained HTML report.
+
+## Check, download, work offline
+
+```bash
+osintml doctor                      # is this computer ready? prints a fix for each problem
+osintml models list                 # which models your settings use, and which are downloaded
+osintml models download --all       # while online
+osintml models export models.zip    # copy them to a computer without internet...
+osintml models import models.zip    # ...and install them there
 ```
 
 Every option can be set in `osintml.toml`; options on the command line override it for one run.

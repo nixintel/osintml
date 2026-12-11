@@ -9,7 +9,7 @@ import argparse
 import time
 
 from ..console import die, heading, require, say, short
-from ..io import limit_rows, read_table
+from ..io import limit_rows, load_posts
 from ..models import go_offline_if_ready, load_pipeline
 from ..options import add_batch_size_option, add_device_option
 from ..report import Section, posts_table
@@ -68,7 +68,7 @@ def run(cfg) -> Result:
     if "{}" not in cfg.hypothesis:
         die("--hypothesis must contain {} where the label goes, e.g. 'This post is about {}.'")
 
-    df, col = read_table(cfg.input, cfg.text_column)
+    df, col = load_posts(cfg)
     df = limit_rows(df, cfg.max_posts, cfg.sample)
     say(f"Labels: {labels}")
     say(f"That is {len(df) * len(labels):,} model passes - this can take a while on a CPU.")

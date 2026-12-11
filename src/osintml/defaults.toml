@@ -217,5 +217,10 @@ output = "model_test_results.csv"
 
 [triage]
 # Run several steps on one file and collect everything in one workbook.
-steps = ["selectors", "entities", "classify", "campaigns"]
-output = "triage.xlsx"
+steps = ["selectors", "entities", "classify", "campaigns"]   # in this order
+# Each step uses its own section above (e.g. [classify] labels and max_posts: classify
+# is slow, so it scores a sample). These apply to the whole triage:
+max_posts = 0                 # 0 = every post in the file
+sample = true
+output = "triage.xlsx"        # one workbook, a sheet per result
+report = "triage.html"        # "" = no report
