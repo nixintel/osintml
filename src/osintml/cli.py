@@ -28,8 +28,20 @@ from .console import OsintmlError, error, say, use_utf8_output
 from .modes import load_modes
 
 
-class HelpFormatter(argparse.RawDescriptionHelpFormatter,
-                    argparse.ArgumentDefaultsHelpFormatter):
+class RootHelpFormatter(argparse.RawDescriptionHelpFormatter):
+    """Lists subcommands as one aligned table.
+
+    argparse indents them under a redundant metavar line, but leaves that indent out of the
+    column width, so the longest names push their descriptions onto the next line.
+    """
+
+    def _format_action(self, action):
+        if isinstance(action, argparse._SubParsersAction):
+            return "".join(self._format_action(a) for a in action._get_subactions())
+        return super()._format_action(action)
+
+
+class HelpFormatter(RootHelpFormatter, argparse.ArgumentDefaultsHelpFormatter):
     pass
 
 
@@ -66,7 +78,7 @@ def add_common_arguments(p):
 
 def build_parser(builtin: dict, file_cfg: dict):
     root = argparse.ArgumentParser(prog="osintml", description=ROOT_DESCRIPTION,
-                                   formatter_class=argparse.RawDescriptionHelpFormatter)
+                                   formatter_class=RootHelpFormatter)
     root.add_argument("--version", action="version", version=f"osintml {__version__}")
     sub = root.add_subparsers(dest="command", metavar="MODE", title="modes")
     for mod in load_modes():
