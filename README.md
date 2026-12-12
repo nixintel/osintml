@@ -148,7 +148,9 @@ setting is reported, not silently ignored. Option names match the settings: `thr
 ## Reports and reproducibility
 
 - `--report` writes `results/MODE_report.html` (or `--report case42.html`). It is one file with
-  no scripts and no external links, so it opens offline and can be emailed. It records the date,
+  no scripts and nothing loaded from the internet, so it opens offline and can be emailed. It
+  links to the CSV and other output files from the run: to share those too, send them in the same
+  folder as the report. It records the date,
   the exact command, the input file's SHA-256, the exact version of each model, the findings,
   and every setting used. It also carries the caveat that ML output is a lead, not evidence. Post
   text in the report is escaped and shortened.

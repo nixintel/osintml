@@ -168,7 +168,8 @@ def write_report(mod, cfg, result, path: Path, outputs, argv) -> Path:
         mode=mod.NAME, title=f"osintml {mod.NAME}: {Path(str(cfg.input)).name or 'report'}",
         command=command_line(argv), version=__version__, input_info=input_info(cfg, result),
         sections=result.summary, models=result.models_used, settings=public_settings(cfg),
-        outputs=[str(p) for p in outputs], config_file=getattr(cfg, "_config_file", None))
+        outputs=[str(p) for p in outputs], config_file=getattr(cfg, "_config_file", None),
+        folder=path.parent)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page, encoding="utf-8")
     say(f"Saved report to {path.resolve()}")

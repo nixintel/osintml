@@ -9,9 +9,12 @@ through html.escape(), and long text is truncated.
 from __future__ import annotations
 
 import html
+import os
 import platform
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
+from urllib.parse import quote
 
 MAX_CELL = 300          # characters of text shown per table cell
 MAX_ROWS = 50           # rows shown per table (the output file has them all)
@@ -21,6 +24,7 @@ CAVEAT = ("ML output is a lead, not evidence. Every score, label, group and matc
           "on, or report, a result as fact because a model produced it.")
 LIBRARIES = ["pandas", "torch", "transformers", "sentence-transformers", "scikit-learn",
              "spacy", "datasets"]
+LINKED_FILES = (".csv", ".tsv", ".xlsx", ".json", ".jsonl")     # outputs people can open
 
 
 @dataclass
@@ -136,6 +140,26 @@ def settings_rows(settings: dict) -> list[dict]:
     return rows
 
 
+def file_link(path, folder) -> str:
+    """Link to an output file, relative to the report's folder so both can be moved together."""
+    path = Path(path)
+    if path.suffix.lower() not in LINKED_FILES:
+        return esc(path)
+    try:
+        href = quote(Path(os.path.relpath(path, folder)).as_posix())
+    except ValueError:                        # Windows: the report is on another drive
+        href = path.resolve().as_uri()
+    return f'<a href="{esc(href)}">{esc(path)}</a>'
+
+
+def render_outputs(outputs, folder) -> str:
+    if not outputs:
+        return "<section><h2>Output files</h2><p>none</p></section>"
+    items = "".join(f"<li class=mono>{file_link(p, folder)}</li>" for p in outputs)
+    return (f"<section><h2>Output files</h2><ul>{items}</ul><p class=muted>The links work while "
+            f"these files stay in the same place relative to this report.</p></section>")
+
+
 CSS = """
 :root { --ink:#1d2330; --muted:#5d6675; --line:#d9dde4; --bg:#ffffff; --soft:#f4f6f9;
         --accent:#2b5fab; --warn-bg:#fff6e0; --warn-line:#e0a100; }
@@ -159,6 +183,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 table.facts { width: auto; }
 table.facts th { background: none; font-weight: 600; padding-right: 24px; white-space: nowrap; }
 code, .mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; }
+a { color: var(--accent); }
 details { margin-top: 10px; } summary { cursor: pointer; color: var(--accent); }
 footer { margin-top: 40px; color: var(--muted); font-size: 12.5px; }
 @media print { thead th { position: static; } details { display: block; } }
@@ -167,8 +192,8 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12.5px; }
 
 def build_report(*, mode: str, title: str, command: str, version: str, input_info: dict,
                  sections: list, models: list, settings: dict, outputs: list,
-                 config_file: str | None) -> str:
-    """The whole report as an HTML string."""
+                 config_file: str | None, folder=".") -> str:
+    """The whole report as an HTML string. folder: where the report will be saved."""
     now = datetime.now().astimezone()
     offset = now.strftime("%z")
     run = {"Date": now.strftime("%Y-%m-%d %H:%M") + f" (UTC{offset[:3]}:{offset[3:]})",
@@ -184,8 +209,8 @@ def build_report(*, mode: str, title: str, command: str, version: str, input_inf
         meta.append(Section("Models").table(
             [{"model": m, "version on this computer": v}
              for m, v in model_versions(models).items()]))
-    body = "\n".join(render_section(s) for s in [*meta, *sections])
-    outputs_html = "".join(f"<li class=mono>{esc(p)}</li>" for p in outputs)
+    body = "\n".join([*map(render_section, meta), render_outputs(outputs, folder),
+                      *map(render_section, sections)])
     libs = ", ".join(f"{k} {v}" for k, v in library_versions().items())
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -201,7 +226,6 @@ def build_report(*, mode: str, title: str, command: str, version: str, input_inf
 <p class=sub>osintml {esc(mode)} report</p>
 <div class=caveat role=note><strong>A lead, not evidence</strong>{esc(CAVEAT)}</div>
 {body}
-<section><h2>Output files</h2><ul>{outputs_html or "<li>none</li>"}</ul></section>
 <section><h2>Settings used</h2>
 <p>Everything needed to repeat this run. Options given on the command line are included.</p>
 <details><summary>Show all settings</summary>{render_table(settings_rows(settings), "", 10_000)}</details>
