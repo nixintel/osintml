@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import time
 
+from ..config import settings_for
 from ..console import die, heading, note, say, short
 from ..io import limit_rows, load_posts
-from ..models import load_spacy
+from ..models import load_spacy, show_ner_types
+from ..options import add_list_option
 from ..report import Section, posts_table
 from . import Result
 
@@ -23,6 +25,7 @@ every post that mentions one entity.
 EXAMPLES
   osintml entities posts.csv
   osintml entities posts.csv --types PERSON ORG
+  osintml entities --list                       # the entity types you can use
   osintml entities posts.csv --search "Contoso Bank"
   osintml entities report.txt --spacy-model en_core_web_md
 
@@ -38,7 +41,9 @@ PROMPTS = [("types", "Entity types to keep", "list"),
 def add_arguments(p):
     g = p.add_argument_group("entities")
     g.add_argument("--spacy-model", help="spaCy model (download with: python -m spacy download NAME)")
-    g.add_argument("--types", nargs="+", metavar="TYPE", help="entity types to keep")
+    g.add_argument("--types", nargs="*", metavar="TYPE",
+                   help="entity types to keep (--list shows them)")
+    add_list_option(g, "list the entity types you can use, then stop")
     g.add_argument("--keep-columns", nargs="*", metavar="COLUMN",
                    help="columns copied into the output if present")
     g.add_argument("--search", metavar="ENTITY", help="show posts mentioning this entity")
@@ -46,7 +51,14 @@ def add_arguments(p):
     g.add_argument("--counts-output", help="entity counts file ('' = don't save)")
 
 
-def run(cfg) -> Result:
+def run(cfg) -> Result | None:
+    if getattr(cfg, "_list", False):     # triage runs this mode without it
+        # A bare --types is empty here, so show the ones from the settings.
+        selected = cfg.types or settings_for(NAME, cfg._builtin, cfg._file_cfg)["types"]
+        show_ner_types(cfg.spacy_model, selected, "--types")
+        return None
+    if not cfg.types:
+        die("--types needs at least one entity type. Run  osintml entities --list  to see them.")
     import pandas as pd
 
     nlp = load_spacy(cfg.spacy_model)

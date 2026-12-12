@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from .console import die, note, require
+from .console import die, heading, note, require, say
 
 DEVICES = ("auto", "cpu", "cuda", "mps")
 
@@ -161,6 +161,19 @@ def load_spacy(name: str, disable=("parser", "lemmatizer")):
     except OSError:
         die(f"spaCy model '{name}' is not installed. Run:\n"
             f"       osintml models download {name}")
+
+
+def show_ner_types(model: str, selected, option: str):
+    """Print the entity types a spaCy model can tag, with * on the selected ones."""
+    nlp = load_spacy(model)
+    import spacy
+    labels = sorted(nlp.get_pipe("ner").labels) if "ner" in nlp.pipe_names else []
+    if not labels:
+        die(f"The spaCy model '{model}' does not tag named entities.")
+    heading(f"Entity types {model} can tag ({option}, * = currently selected):")
+    for label in labels:
+        mark = "*" if label in selected else " "
+        say(f"  {mark} {label:<12} {spacy.explain(label) or ''}".rstrip())
 
 
 # ----------------------------------------------------------------------------

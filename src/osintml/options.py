@@ -8,6 +8,11 @@ def add_device_option(group):
                        help="where the model runs: auto, cpu, cuda, cuda:N or mps")
 
 
+def add_list_option(group, help):
+    # The leading underscore keeps it out of the saved run settings.
+    group.add_argument("--list", dest="_list", action="store_true", help=help)
+
+
 def add_batch_size_option(group):
     group.add_argument("--batch-size", type=int,
                        help="posts per batch; lower this if you run out of memory")

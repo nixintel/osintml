@@ -10,9 +10,11 @@ import argparse
 import re
 import time
 
+from ..config import settings_for
 from ..console import die, heading, say, short
 from ..io import limit_rows, load_posts, optional_column, resolve_path
-from ..models import load_spacy
+from ..models import load_spacy, show_ner_types
+from ..options import add_list_option
 from ..report import Section
 from . import Result
 
@@ -32,6 +34,7 @@ EXAMPLES
   osintml selectors chat_export.json --account-column from
   osintml selectors posts.csv --types EMAIL BTC_WALLET ETH_WALLET
   osintml selectors posts.csv --watchlist watchlist.txt --ner
+  osintml selectors --list                      # the types for --types and --ner-types
 
 WATCHLIST FILE  one term per line. Optionally give a label: "ORG: Contoso Bank".
                 Lines starting with # are ignored.
@@ -64,8 +67,9 @@ def add_arguments(p):
                    help="turn evil[.]com / hxxp:// back into normal form first")
     g.add_argument("--ner", action=argparse.BooleanOptionalAction,
                    help="also tag names (see --ner-types) with spaCy")
-    g.add_argument("--ner-types", nargs="+", metavar="TYPE",
-                   help="spaCy entity types tagged by --ner")
+    g.add_argument("--ner-types", nargs="*", metavar="TYPE",
+                   help="spaCy entity types tagged by --ner (--list shows them)")
+    add_list_option(g, "list the selector and NER types you can use, then stop")
     g.add_argument("--spacy-model", help="spaCy model for --ner")
     g.add_argument("--min-accounts", type=int,
                    help="report selectors seen with at least this many accounts")
@@ -170,7 +174,7 @@ def shared_selectors(found, pattern_types, min_accounts, time_col=None):
         ["accounts", "mentions"], ascending=False).reset_index(drop=True)
 
 
-def run(cfg) -> Result:
+def run(cfg) -> Result | None:
     import pandas as pd
 
     all_patterns = merge_patterns(getattr(cfg, "patterns", {}), cfg.add_patterns)
@@ -181,6 +185,17 @@ def run(cfg) -> Result:
     patterns = compile_patterns(all_patterns, types)
     watch = [(label, re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)", re.IGNORECASE))
              for label, term in load_watchlist(cfg.watchlist, cfg.watch)]
+    if getattr(cfg, "_list", False):     # triage runs this mode without it
+        heading("Selector types (--types, * = currently selected):")
+        for name in all_patterns:
+            say(f"  {'*' if name in patterns else ' '} {name}")
+        # A bare --ner-types is empty here, so show the ones from the settings.
+        selected = cfg.ner_types or settings_for(NAME, cfg._builtin, cfg._file_cfg)["ner_types"]
+        show_ner_types(cfg.spacy_model, selected, "--ner-types")
+        say("\nNER types are only tagged when you add --ner.")
+        return None
+    if cfg.ner and not cfg.ner_types:
+        die("--ner-types needs at least one type. Run  osintml selectors --list  to see them.")
     nlp = None
     if cfg.ner:
         nlp = load_spacy(cfg.spacy_model)
