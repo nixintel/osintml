@@ -198,7 +198,11 @@ def run(cfg) -> Result:
     if cfg.extra_test:
         extra, extra_col = read_table(cfg.extra_test, cfg.text_column)
         if cfg.label_column not in extra.columns:
-            die(f"--extra-test file has no '{cfg.label_column}' column.")
+            die(f"--extra-test file has no '{cfg.label_column}' column. Its columns are: "
+                f"{', '.join(map(str, extra.columns))}.\n"
+                f"       It needs a '{cfg.label_column}' column with the same labels as the "
+                f"training data ({', '.join(sorted(counts.index))}).\n"
+                f"       If it has its own categories, map them onto those labels first.")
         extra = extra.rename(columns={extra_col: col}).dropna(subset=[cfg.label_column])
         extra[cfg.label_column] = extra[cfg.label_column].astype(str).str.strip()
         check_extra_labels(set(counts.index), extra[cfg.label_column])
