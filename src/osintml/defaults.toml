@@ -151,6 +151,7 @@ max_posts = 0
 sample = true
 output = "campaign_posts.csv"
 summary_output = "campaign_summary.csv"
+accounts_output = "campaign_accounts.csv"   # accounts in flagged groups ("" = don't save)
 
 
 [topics]

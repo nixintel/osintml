@@ -89,6 +89,44 @@ def find_campaigns(df, col, vectors, args, account_col, time_col):
     return summary
 
 
+def campaign_accounts(df, summary, account_col, time_col, show_top=15):
+    """One row per account that posted in a flagged group, busiest first.
+
+    Ranked by how many different flagged groups the account appears in:
+    an account that turns up in several campaigns is a stronger lead than one
+    that posted a lot in a single group. Returns None when coordination was not
+    scored (no account or time column).
+    """
+    import pandas as pd
+    if not (account_col and time_col) or "coordination_flag" not in summary.columns:
+        return None
+    flagged = summary.loc[summary["coordination_flag"], "group"]
+    f = df[df["group"].isin(flagged)]
+    columns = ["account", "flagged_groups", "flagged_posts", "total_posts",
+               "first_flagged", "last_flagged", "groups"]
+    if f.empty:
+        return pd.DataFrame(columns=columns)
+    accounts = (f.groupby(account_col)
+                 .agg(flagged_groups=("group", "nunique"),
+                      flagged_posts=("group", "size"),
+                      first_flagged=(time_col, "min"),
+                      last_flagged=(time_col, "max"),
+                      groups=("group", lambda g: " ".join(
+                          f"#{int(n)}" for n in sorted(g.unique())))))
+    accounts["total_posts"] = df[account_col].value_counts().reindex(accounts.index)
+    accounts = (accounts.rename_axis("account").reset_index()
+                        .sort_values(["flagged_groups", "flagged_posts", "account"],
+                                     ascending=[False, False, True])[columns])
+
+    repeat = accounts[accounts["flagged_groups"] >= 2]
+    heading(f"Accounts in flagged groups: {len(accounts):,}, "
+            f"of which {len(repeat):,} appear in 2+ flagged groups")
+    for _, r in repeat.head(show_top).iterrows():
+        say(f"  {short(str(r['account']), 30):<30} {r['flagged_groups']:>3} groups "
+            f"{r['flagged_posts']:>4} posts   {short(r['groups'], 40)}")
+    return accounts
+
+
 def find_topics(df, col, vectors, args):
     import numpy as np
     import pandas as pd
