@@ -44,8 +44,11 @@ multi_label = false           # true = score labels independently (a post can ma
 threshold = 0.5               # minimum score for a label to count as "flagged"
 max_posts = 300               # 0 = all posts. Time grows with (posts x labels)
 sample = true                 # true = pick max_posts at random, false = take the first ones
-model = "MoritzLaurer/deberta-v3-base-zeroshot-v2.0"
-#   faster but less accurate: "MoritzLaurer/xtremedistil-l6-h256-zeroshot-v1.1-all-33"
+model = "auto"                # "auto" = a smaller, faster model on a CPU and the more accurate
+                              # one on a GPU. To use the same model everywhere, name it:
+#   faster (auto on a CPU):   "MoritzLaurer/deberta-v3-xsmall-zeroshot-v1.1-all-33"
+#   accurate (auto on a GPU): "MoritzLaurer/deberta-v3-base-zeroshot-v2.0"
+#   fastest, least accurate:  "MoritzLaurer/xtremedistil-l6-h256-zeroshot-v1.1-all-33"
 #   many languages:           "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7"
 batch_size = 8                # lower this if you run out of memory
 show_top = 5                  # example posts to print for each label

@@ -183,17 +183,48 @@ KINDS = {"hf": "Hugging Face model", "st": "sentence-transformers model",
          "spacy": "spaCy package", "hf-dataset": "Hugging Face dataset"}
 
 
+def has_gpu(device_setting: str = "auto") -> bool:
+    """Will models run on a GPU with this `device` setting? Never stops the run.
+
+    A GPU asked for by name counts as a GPU; resolve_device() complains later
+    if it is not usable. Without PyTorch the answer is no.
+    """
+    requested = (device_setting or "auto").strip().lower()
+    if requested.startswith("cuda") or requested == "mps":
+        return True
+    if requested != "auto":
+        return False
+    try:
+        import torch
+    except ImportError:
+        return False
+    mps = getattr(getattr(torch, "backends", None), "mps", None)
+    return bool(torch.cuda.is_available() or (mps and mps.is_available()))
+
+
+def resolve_model(name: str, choices: tuple[str, str], device_setting: str = "auto") -> str:
+    """Turn a model setting of "auto" into (cpu_model, gpu_model)[has a GPU]."""
+    if (name or "").strip().lower() != "auto":
+        return name
+    cpu_model, gpu_model = choices
+    return gpu_model if has_gpu(device_setting) else cpu_model
+
+
 def models_needed(mod, settings) -> list[tuple[str, str]]:
     """(name, kind) of every model a mode will load with these settings.
 
     Each mode lists the settings that name a model: MODELS = [("model", "hf")].
     Reading the names from the settings means a model changed in osintml.toml
-    is the one that gets downloaded and checked.
+    is the one that gets downloaded and checked. A setting of "auto" becomes the
+    mode's CPU or GPU choice (AUTO_MODELS), for the computer this runs on.
     """
     get = settings.get if isinstance(settings, dict) else lambda k, d=None: getattr(settings, k, d)
+    auto = getattr(mod, "AUTO_MODELS", {})
     needed = []
     for key, kind in getattr(mod, "MODELS", []):
         name = get(key, "")
+        if key in auto:
+            name = resolve_model(name, auto[key], get("device", "auto"))
         if name and (name, kind) not in needed:
             needed.append((name, kind))
     return needed

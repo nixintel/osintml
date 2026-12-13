@@ -10,7 +10,7 @@ import time
 
 from ..console import die, heading, require, say, short
 from ..io import limit_rows, load_posts
-from ..models import go_offline_if_ready, load_pipeline
+from ..models import go_offline_if_ready, load_pipeline, resolve_model
 from ..options import add_batch_size_option, add_device_option
 from ..report import Section, posts_table
 from . import Result
@@ -33,6 +33,9 @@ OUTPUT  your data plus one score column per label, best_label and flagged_labels
 DATA = True
 OUTPUTS = {"results": "output"}
 MODELS = [("model", "hf")]
+# model = "auto": a smaller, faster model on a CPU, the more accurate one on a GPU.
+AUTO_MODELS = {"model": ("MoritzLaurer/deberta-v3-xsmall-zeroshot-v1.1-all-33",
+                         "MoritzLaurer/deberta-v3-base-zeroshot-v2.0")}
 PROMPTS = [("labels", "Your labels, in plain English", "list"),
            ("threshold", "Score needed to flag a label (0-1)", "float"),
            ("max_posts", "How many posts to classify (0 = all; slow on a CPU)", "int"),
@@ -46,7 +49,8 @@ def add_arguments(p):
     g.add_argument("--multi-label", action=argparse.BooleanOptionalAction,
                    help="score each label independently (a post can match several)")
     g.add_argument("--threshold", type=float, help="score needed to flag a label")
-    g.add_argument("--model", help="Hugging Face zero-shot model")
+    g.add_argument("--model", help="Hugging Face zero-shot model "
+                   "('auto' = a smaller, faster one on a CPU, a more accurate one on a GPU)")
     add_batch_size_option(g)
     add_device_option(g)
     g.add_argument("--show-top", type=int, help="example posts to print for each label")
@@ -77,6 +81,9 @@ def run(cfg) -> Result:
     say(f"Labels: {labels}")
     say(f"That is {len(df) * len(labels):,} model passes - this can take a while on a CPU.")
 
+    if cfg.model.strip().lower() == "auto":
+        cfg.model = resolve_model(cfg.model, AUTO_MODELS["model"], cfg.device)
+        say(f"Model: {cfg.model} (model = auto)")
     go_offline_if_ready(cfg.offline, [cfg.model])
     classifier = load_pipeline("zero-shot-classification", cfg.model, cfg.device)
 

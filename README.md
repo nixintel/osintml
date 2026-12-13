@@ -49,7 +49,7 @@ Smaller installs work too. `selectors` needs no ML packages at all
 scikit-learn modes, and `[ner]` adds spaCy for `entities`. If a mode's packages are missing, it
 tells you which `pip install` line fixes it.
 
-**3. Check, and download the models** (about 750 MB, once):
+**3. Check, and download the models** (about 600 MB once, or 810 MB on a computer with a GPU):
 
 ```bash
 osintml doctor
@@ -62,6 +62,9 @@ See [Offline and air-gapped use](#offline-and-air-gapped-use).
 **NVIDIA GPU?** Install the CUDA build of PyTorch instead of the CPU one (pick the line for your
 driver at <https://pytorch.org/get-started/locally/>). osintml uses the GPU automatically
 (`device = "auto"`), and `--device cpu` forces the CPU. `osintml doctor` shows which build you have.
+With a GPU, `classify` also switches to a larger, more accurate model (`model = "auto"`): on a CPU
+it uses a smaller one that is about twice as fast. `osintml models download --all` fetches whichever
+one the computer will use.
 
 ## The modes
 
