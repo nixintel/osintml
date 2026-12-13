@@ -135,6 +135,26 @@ def top_words(model, how_many=12):
     return found
 
 
+def check_extra_labels(trained, extra_labels):
+    """Stop on --extra-test labels the model can't know; warn on ones it lacks.
+
+    A label spelled differently ("fraud" for "scam") is never predicted, so every
+    row with it counts as wrong and the score is meaningless, not just low.
+    """
+    found = set(extra_labels)
+    unknown = sorted(found - trained)
+    if unknown:
+        counts = extra_labels.value_counts()
+        detail = ", ".join(f"'{lbl}' ({counts[lbl]:,} rows)" for lbl in unknown)
+        die(f"--extra-test has labels that are not in the training data: {detail}.\n"
+            f"       Training labels: {', '.join(sorted(trained))}.\n"
+            f"       Rename them to match (labels must match exactly, case included).")
+    missing = sorted(trained - found)
+    if missing:
+        warn(f"--extra-test has no rows labelled {', '.join(missing)}, so the score "
+             f"there does not measure {'that label' if len(missing) == 1 else 'those labels'}.")
+
+
 def run(cfg) -> Result:
     require("sklearn", "nlp")
     require("joblib", "nlp")
@@ -179,8 +199,9 @@ def run(cfg) -> Result:
         extra, extra_col = read_table(cfg.extra_test, cfg.text_column)
         if cfg.label_column not in extra.columns:
             die(f"--extra-test file has no '{cfg.label_column}' column.")
-        extra = extra.rename(columns={extra_col: col})
+        extra = extra.rename(columns={extra_col: col}).dropna(subset=[cfg.label_column])
         extra[cfg.label_column] = extra[cfg.label_column].astype(str).str.strip()
+        check_extra_labels(set(counts.index), extra[cfg.label_column])
 
     methods = ["tfidf", "embeddings"] if cfg.method == "both" else [cfg.method]
     if "embeddings" in methods:
