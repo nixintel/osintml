@@ -7,6 +7,7 @@ Python packages and are copied from site-packages, so no network is needed.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -31,6 +32,7 @@ from ..models import (
     model_revision,
     registry,
 )
+from ..options import add_list_option
 
 NAME = "models"
 HELP = "List, download, export and import the models osintml uses (offline / air-gapped use)"
@@ -39,7 +41,7 @@ The models each mode uses come from your settings, so a model you change in
 osintml.toml is the one listed and downloaded.
 
 EXAMPLES
-  osintml models list
+  osintml models --list
   osintml models download --all                 # everything, while online
   osintml models download --mode classify       # just what classify needs
   osintml models download en_core_web_md        # one model by name
@@ -57,10 +59,14 @@ IGNORE_PATTERNS = ["*.onnx", "onnx/*", "openvino/*", "*.h5", "*.msgpack", "*.ot"
 
 
 def add_arguments(p):
+    add_list_option(p, "show each model, whether it is downloaded and its size, then exit")
+    p.add_argument("--mode", nargs="+", metavar="MODE",
+                   help="with --list: only the models these modes use")
     actions = p.add_subparsers(dest="action", metavar="ACTION", title="actions")
-    actions.required = True
-    ls = actions.add_parser("list", help="show each model, whether it is downloaded, its size")
-    ls.add_argument("--mode", nargs="+", metavar="MODE", help="only the models these modes use")
+    # "models list" is the older spelling of --list. No help text, so --help leaves it out.
+    ls = actions.add_parser("list")
+    ls.add_argument("--mode", nargs="+", metavar="MODE", default=argparse.SUPPRESS,
+                    help="only the models these modes use")
     dl = actions.add_parser("download", help="download models (needs internet)")
     dl.add_argument("names", nargs="*", metavar="NAME", help="models to download by name")
     dl.add_argument("--all", action="store_true", help="every model any mode uses")
@@ -80,6 +86,11 @@ def add_arguments(p):
 
 
 def run(cfg):
+    if cfg._list:
+        return list_models(cfg)
+    if not cfg.action:
+        die("Say what to do: --list, download, export or import.\n"
+            "       See the options with:  osintml models --help")
     {"list": list_models, "download": download, "export": export,
      "import": import_bundle}[cfg.action](cfg)
 
@@ -190,7 +201,7 @@ def download(cfg):
         wanted += [(n, cfg.kind or known.get(n) or guess_kind(n)) for n in cfg.names]
     if not wanted:
         die("Say what to download: --all, --mode MODE, or a model NAME.\n"
-            "       See what is needed with:  osintml models list")
+            "       See what is needed with:  osintml models --list")
     done = 0
     for name, kind in dict.fromkeys(wanted):
         if is_installed(name, kind) and not cfg.update:

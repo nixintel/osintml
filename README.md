@@ -205,7 +205,7 @@ pip install --no-index --find-links wheels torch "osintml[all]"
 
 ## Choosing other models
 
-`osintml models list` shows the models your settings use. The comments in `osintml.toml` list
+`osintml models --list` shows the models your settings use. The comments in `osintml.toml` list
 alternatives for each model setting (faster ones, multilingual ones), and any compatible model
 from [huggingface.co/models](https://huggingface.co/models) works. Before you trust a new model,
 **read its model card** and **test it on your own labelled sample** with `osintml test-model`.
