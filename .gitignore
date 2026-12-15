@@ -8,9 +8,11 @@ build/
 dist/
 .pytest_cache/
 .ruff_cache/
+OSINTML_PLAN*
 
 # osintml output
 results/
 
-# Tests and test data stay local (not in the public repo)
+# Tests and test data stay local 
 tests/
+
