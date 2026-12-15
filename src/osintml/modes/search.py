@@ -87,7 +87,7 @@ def gather_queries(cfg) -> list[str]:
         p = resolve_path(cfg.query_file)
         if not p.exists():
             die(f"Query file not found: {cfg.query_file}")
-        lines = (ln.strip() for ln in p.read_text(encoding="utf-8").splitlines())
+        lines = (ln.strip() for ln in p.read_text(encoding="utf-8-sig").splitlines())
         queries += [ln for ln in lines if ln and not ln.startswith("#")]   # skip comments
     if not queries and not cfg.interactive:
         queries = list(cfg.queries or [])

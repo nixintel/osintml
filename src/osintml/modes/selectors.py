@@ -88,7 +88,7 @@ def load_watchlist(path, extra_terms):
         p = resolve_path(path)
         if not p.exists():
             die(f"Watchlist file not found: {path}")
-        lines += p.read_text(encoding="utf-8").splitlines()
+        lines += p.read_text(encoding="utf-8-sig").splitlines()
     terms = []
     for line in lines:
         line = line.strip()

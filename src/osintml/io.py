@@ -50,14 +50,15 @@ def load_table(path):
     if ext in (".xlsx", ".xls"):
         return pd.read_excel(p)
     if ext == ".jsonl":
-        return pd.read_json(p, lines=True)
+        return pd.read_json(p, lines=True, encoding="utf-8-sig")
     if ext == ".json":
-        data = json.loads(p.read_text(encoding="utf-8"))
+        # utf-8-sig everywhere: Windows tools often start UTF-8 files with a hidden BOM
+        data = json.loads(p.read_text(encoding="utf-8-sig"))
         if isinstance(data, dict) and "messages" in data:   # Telegram Desktop export
             data = data["messages"]
         return pd.json_normalize(data)
     if ext == ".txt":
-        lines = [ln.strip() for ln in p.read_text(encoding="utf-8").splitlines()]
+        lines = [ln.strip() for ln in p.read_text(encoding="utf-8-sig").splitlines()]
         return pd.DataFrame({"text": [ln for ln in lines if ln]})
     return pd.read_csv(p)
 
