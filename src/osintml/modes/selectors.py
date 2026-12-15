@@ -49,6 +49,14 @@ PROMPTS = [("min_accounts", "Report selectors shared by at least how many accoun
 CASE_INSENSITIVE = ("EMAIL", "HANDLE", "TELEGRAM", "URL")
 
 
+class NerTypes(argparse.Action):
+    """--ner-types also turns on --ner: naming the types means you want them tagged."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, values)
+        namespace.ner = True
+
+
 def add_arguments(p):
     g = p.add_argument_group("selectors")
     g.add_argument("--types", nargs="+", metavar="TYPE",
@@ -63,8 +71,8 @@ def add_arguments(p):
                    help="turn evil[.]com / hxxp:// back into normal form first")
     g.add_argument("--ner", action=argparse.BooleanOptionalAction,
                    help="also tag names (see --ner-types) with spaCy")
-    g.add_argument("--ner-types", nargs="*", metavar="TYPE",
-                   help="spaCy entity types tagged by --ner (--list shows them)")
+    g.add_argument("--ner-types", nargs="*", metavar="TYPE", action=NerTypes,
+                   help="spaCy entity types to tag; turns on --ner (--list shows them)")
     add_list_option(g, "list the selector and NER types you can use, then stop")
     g.add_argument("--spacy-model", help="spaCy model for --ner")
     g.add_argument("--min-accounts", type=int,
@@ -189,7 +197,7 @@ def run(cfg) -> Result | None:
         # A bare --ner-types is empty here, so show the ones from the settings.
         selected = cfg.ner_types or settings_for(NAME, cfg._builtin, cfg._file_cfg)["ner_types"]
         show_ner_types(cfg.spacy_model, selected, "--ner-types")
-        say("\nNER types are only tagged when you add --ner.")
+        say("\nNER types are only tagged when you add --ner or --ner-types.")
         return None
     if cfg.ner and not cfg.ner_types:
         die("--ner-types needs at least one type. Run  osintml selectors --list  to see them.")
