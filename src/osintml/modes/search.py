@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from ..console import die, heading, require, say, short
+from ..console import die, heading, needs_utf8, require, say, short
 from ..io import limit_rows, read_table, resolve_path
 from ..models import embed_for, go_offline_if_ready, load_embedder
 from ..options import add_embedding_options
@@ -87,7 +87,8 @@ def gather_queries(cfg) -> list[str]:
         p = resolve_path(cfg.query_file)
         if not p.exists():
             die(f"Query file not found: {cfg.query_file}")
-        lines = (ln.strip() for ln in p.read_text(encoding="utf-8-sig").splitlines())
+        with needs_utf8(p):
+            lines = [ln.strip() for ln in p.read_text(encoding="utf-8-sig").splitlines()]
         queries += [ln for ln in lines if ln and not ln.startswith("#")]   # skip comments
     if not queries and not cfg.interactive:
         queries = list(cfg.queries or [])

@@ -6,7 +6,7 @@ import json
 import math
 from pathlib import Path
 
-from .console import die, note, say
+from .console import die, needs_utf8, note, say
 
 TEXT_COLUMN_GUESSES = ["text", "message", "content", "body", "tweet", "post", "caption"]
 ACCOUNT_COLUMN_GUESSES = ["account", "from", "author", "user", "username", "screen_name",
@@ -44,11 +44,17 @@ def load_table(path):
     if not p.exists():
         die(f"Input file not found: {path}\n"
             f"       Name your own file, e.g.  osintml selectors my_posts.csv")
+    if p.suffix.lower() in (".xlsx", ".xls"):
+        return pd.read_excel(p)
+    with needs_utf8(p):
+        return _load_text_table(p)
+
+
+def _load_text_table(p: Path):
+    import pandas as pd
     ext = p.suffix.lower()
     if ext == ".tsv":
         return pd.read_csv(p, sep="\t")
-    if ext in (".xlsx", ".xls"):
-        return pd.read_excel(p)
     if ext == ".jsonl":
         return pd.read_json(p, lines=True, encoding="utf-8-sig")
     if ext == ".json":

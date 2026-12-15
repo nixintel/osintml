@@ -7,7 +7,7 @@ import re
 import time
 
 from ..config import settings_for
-from ..console import die, heading, say, short
+from ..console import die, heading, needs_utf8, say, short
 from ..io import limit_rows, load_posts, optional_column, resolve_path
 from ..models import load_spacy, show_ner_types
 from ..options import add_list_option
@@ -88,7 +88,8 @@ def load_watchlist(path, extra_terms):
         p = resolve_path(path)
         if not p.exists():
             die(f"Watchlist file not found: {path}")
-        lines += p.read_text(encoding="utf-8-sig").splitlines()
+        with needs_utf8(p):
+            lines += p.read_text(encoding="utf-8-sig").splitlines()
     terms = []
     for line in lines:
         line = line.strip()

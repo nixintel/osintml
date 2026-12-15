@@ -16,7 +16,7 @@ if sys.version_info >= (3, 11):
 else:  # pragma: no cover
     import tomli as tomllib
 
-from .console import die, warn
+from .console import die, needs_utf8, warn
 
 CONFIG_NAME = "osintml.toml"
 
@@ -49,7 +49,8 @@ def find_config_file(explicit: str | None = None) -> Path | None:
 
 def load_file(path: Path) -> dict:
     try:
-        return tomllib.loads(Path(path).read_text(encoding="utf-8-sig"))
+        with needs_utf8(path):
+            return tomllib.loads(Path(path).read_text(encoding="utf-8-sig"))
     except tomllib.TOMLDecodeError as e:
         die(f"Could not read {path}: {e}\n"
             f"       Fix the line mentioned, or run  osintml init --force  for a fresh copy.")
