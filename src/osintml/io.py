@@ -1,8 +1,4 @@
-"""Reading and writing tables of posts.
-
-Ported from the helpers copied into every take-away tool in the labs
-(read_table, write_table, flatten_text, resolve_path).
-"""
+"""Reading and writing tables of posts."""
 
 from __future__ import annotations
 
@@ -26,8 +22,7 @@ DEFAULT_COLUMNS = {"text": "text", "account": "account", "time": "timestamp"}
 
 
 def resolve_path(path) -> Path:
-    """Expand ~ in a path. (The lab tools also looked next to the script;
-    an installed package has no such folder, so only the current folder counts.)"""
+    """Expand ~ in a path. Relative paths are relative to the current folder."""
     return Path(path).expanduser()
 
 

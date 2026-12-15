@@ -1,7 +1,4 @@
-"""campaigns - find coordinated campaigns: many accounts posting near-identical text.
-
-Ported from level4_speed_scale/cluster_posts.py --mode campaigns.
-"""
+"""campaigns - find coordinated campaigns: many accounts posting near-identical text."""
 
 from __future__ import annotations
 

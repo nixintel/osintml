@@ -1,8 +1,7 @@
 """train - train your own classifier from labelled examples.
 
-Ported from level5_train_your_own/train_classifier.py. The saved bundle keeps
-the same keys, so models from the lab tool load in `osintml apply` and vice
-versa; "osintml_version" and "format" are added.
+The saved bundle's "osintml_version" and "format" keys let `osintml apply` warn
+about models made by a newer version.
 """
 
 from __future__ import annotations

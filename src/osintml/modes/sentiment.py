@@ -1,7 +1,4 @@
-"""sentiment - score each post as positive or negative.
-
-Ported from level2_pretrained/score_sentiment.py.
-"""
+"""sentiment - score each post as positive or negative."""
 
 from __future__ import annotations
 

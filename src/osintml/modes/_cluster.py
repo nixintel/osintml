@@ -1,8 +1,4 @@
-"""Shared by the campaigns and topics modes.
-
-Ported from level4_speed_scale/cluster_posts.py, which did both with --mode.
-find_campaigns and find_topics are unchanged apart from printing.
-"""
+"""Shared by the campaigns and topics modes."""
 
 from __future__ import annotations
 

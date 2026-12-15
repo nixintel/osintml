@@ -1,8 +1,4 @@
-"""selectors - pull OSINT selectors out of text and find shared ones.
-
-Ported from level3_customise/extract_selectors.py. The domain logic (refang,
-load_watchlist, the patterns, the shared-selector pivot) is unchanged.
-"""
+"""selectors - pull OSINT selectors out of text and find shared ones."""
 
 from __future__ import annotations
 

@@ -1,7 +1,4 @@
-"""entities - find people, organisations and places with spaCy named-entity recognition.
-
-Ported from level2_pretrained/extract_entities.py.
-"""
+"""entities - find people, organisations and places with spaCy named-entity recognition."""
 
 from __future__ import annotations
 

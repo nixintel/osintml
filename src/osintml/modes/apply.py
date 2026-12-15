@@ -1,7 +1,6 @@
 """apply - run a classifier made with `osintml train` on new posts.
 
-Ported from level5_train_your_own/apply_classifier.py. Also loads models
-saved by the lab's train_classifier.py (no osintml_version/format keys).
+Also loads older models, saved without the osintml_version and format keys.
 """
 
 from __future__ import annotations
@@ -18,7 +17,7 @@ from . import Result
 NAME = "apply"
 HELP = "Run a classifier you trained (osintml train) on new posts"
 DESCRIPTION = """\
-Loads a model saved by `osintml train` (or the lab's train_classifier.py),
+Loads a model saved by `osintml train`,
 scores every post, and flags those likely to be the target label (the
 rarest label in the training data, unless you choose another).
 
@@ -66,8 +65,8 @@ def load_bundle(path):
     except Exception as e:  # noqa: BLE001
         die(f"Could not load {model_path.name}: {e}")
     if not isinstance(bundle, dict) or "model" not in bundle:
-        die(f"{model_path.name} was not made by osintml train or train_classifier.py")
-    fmt = bundle.get("format", 1)          # lab-tool models have no format key
+        die(f"{model_path.name} was not made by osintml train")
+    fmt = bundle.get("format", 1)          # older models have no format key
     if fmt not in KNOWN_FORMATS:
         warn(f"{model_path.name} uses model format {fmt}, made by osintml "
              f"{bundle.get('osintml_version', '?')}. Upgrade osintml if this fails.")

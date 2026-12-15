@@ -1,7 +1,4 @@
-"""search - find posts by MEANING, not exact words (semantic search).
-
-Ported from level4_speed_scale/semantic_search.py.
-"""
+"""search - find posts by MEANING, not exact words (semantic search)."""
 
 from __future__ import annotations
 

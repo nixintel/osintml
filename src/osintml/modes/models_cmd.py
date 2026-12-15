@@ -1,7 +1,7 @@
 """models - list, download, export and import the models osintml uses.
 
-export/import move models to a computer without internet (an air-gapped
-lab): Hugging Face models are copied from the hub cache; spaCy models are
+export/import move models to a computer without internet (air-gapped):
+Hugging Face models are copied from the hub cache; spaCy models are
 Python packages and are copied from site-packages, so no network is needed.
 """
 

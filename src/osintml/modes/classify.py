@@ -1,7 +1,4 @@
-"""classify - sort posts into YOUR OWN categories, with no training (zero-shot).
-
-Ported from level3_customise/zero_shot_classify.py.
-"""
+"""classify - sort posts into YOUR OWN categories, with no training (zero-shot)."""
 
 from __future__ import annotations
 

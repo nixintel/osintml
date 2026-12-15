@@ -62,10 +62,10 @@ def pipeline_device(device: str):
 
 
 # ----------------------------------------------------------------------------
-# Hugging Face cache and offline use (ported from the lab tools)
+# Hugging Face cache and offline use
 # ----------------------------------------------------------------------------
 def quiet_hf() -> None:
-    """Hide progress noise and warnings that confuse students. Call before importing."""
+    """Hide progress noise and warnings that confuse users. Call before importing."""
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
@@ -230,7 +230,7 @@ def models_needed(mod, settings) -> list[tuple[str, str]]:
 
 
 # ----------------------------------------------------------------------------
-# Sentence embeddings (ported from the lab tools), with an on-disk cache
+# Sentence embeddings, with an on-disk cache
 # ----------------------------------------------------------------------------
 _EMBEDDERS = {}
 

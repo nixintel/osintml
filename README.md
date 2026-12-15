@@ -15,12 +15,12 @@ osintml triage posts.csv   # selectors + entities + classify + campaigns -> one 
 - [The modes](#the-modes)
 - [Quick examples](#quick-examples)
 - [Settings](#settings)
+- [Adding your own selectors](#adding-your-own-selectors)
 - [Your own data](#your-own-data)
 - [Reports and reproducibility](#reports-and-reproducibility)
 - [Offline and air-gapped use](#offline-and-air-gapped-use)
 - [Choosing other models](#choosing-other-models)
 - [Good practice](#good-practice)
-- [Coming from the lab scripts](#coming-from-the-lab-scripts)
 
 ## Install
 
@@ -135,6 +135,26 @@ defaults, then `[common]`, then the mode's own section, then the command line. A
 setting is reported, not silently ignored. Option names match the settings: `threshold` is
 `--threshold`, and `text_column` is `--text-column`.
 
+## Adding your own selectors
+
+`selectors` finds wallets, emails, phone numbers and more out of the box. To look for something
+else, such as a case reference or bank account number, give it a name and a regular expression.
+For one run:
+
+```bash
+osintml selectors posts.csv --pattern 'IBAN=\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b'
+```
+
+To keep it, run `osintml init` and add a line to the `[selectors.patterns]` section of
+`osintml.toml`:
+
+```toml
+IBAN = '''\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b'''
+```
+
+Keep the lines already in that section: it replaces the built-in patterns, so any you delete
+are no longer searched for.
+
 ## Your own data
 
 - **Formats:** CSV, TSV, Excel, JSON and JSONL, including **Telegram Desktop exports** (point it
@@ -241,26 +261,6 @@ on a labelled sample in your language before relying on them.
   Scores on held-back rows from the same file are optimistic.
 - `.joblib` model files can contain code, so **only load models you made or trust**.
 - Follow your organisation's rules on data protection and the lawful basis for collection.
-
-## Coming from the lab scripts
-
-Each take-away script from the course labs is now a mode, and the SETTINGS block at the top of
-each script is now a section of `osintml.toml`:
-
-| Lab script | osintml |
-| --- | --- |
-| `zero_shot_classify.py` | `osintml classify` |
-| `score_sentiment.py` | `osintml sentiment` |
-| `extract_entities.py` | `osintml entities` |
-| `extract_selectors.py` | `osintml selectors` (add your own patterns under `[selectors.patterns]`, or with `--pattern NAME=REGEX`) |
-| `semantic_search.py` | `osintml search` |
-| `cluster_posts.py` | `osintml campaigns` and `osintml topics` |
-| `train_classifier.py` | `osintml train` |
-| `apply_classifier.py` | `osintml apply` |
-| `test_model.py` | `osintml test-model` |
-
-With the same settings, results match the scripts. Models trained with `train_classifier.py`
-load in `osintml apply`, and the other way round.
 
 ## Licence
 

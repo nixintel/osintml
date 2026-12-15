@@ -1,7 +1,4 @@
-"""topics - group posts into topics to see what a large dataset is about.
-
-Ported from level4_speed_scale/cluster_posts.py --mode topics.
-"""
+"""topics - group posts into topics to see what a large dataset is about."""
 
 from __future__ import annotations
 

@@ -1,7 +1,4 @@
-"""test-model - measure how well a ready-made model does on labelled data.
-
-Ported from level2_pretrained/test_model.py.
-"""
+"""test-model - measure how well a ready-made model does on labelled data."""
 
 from __future__ import annotations
 
