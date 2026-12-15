@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import shutil
 import sys
 import tempfile
@@ -13,7 +14,7 @@ from pathlib import Path
 from rich.markup import escape
 
 from ..config import output_path
-from ..console import console
+from ..console import CPU_TORCH, console, install_commands
 from ..models import (
     embedding_cache_dir,
     hub_cache,
@@ -37,7 +38,7 @@ DATA = False
 MIN_PYTHON = (3, 10)
 MIN_RAM_GB = 4
 MIN_FREE_DISK_GB = 5
-CPU_TORCH = "pip install --force-reinstall torch --index-url https://download.pytorch.org/whl/cpu"
+CPU_INDEX = "https://download.pytorch.org/whl/cpu"
 # package to import -> (name on PyPI, which osintml extra installs it, modes that need it)
 OPTIONAL = {
     "torch": ("torch", None, "classify, sentiment, test-model, search, campaigns, topics, train"),
@@ -145,11 +146,45 @@ def check_packages(wanted_modes):
             checks.append(Check("ok", f"{package} {v}"))
         elif module == "torch":
             checks.append(Check("warn", "PyTorch is not installed", f"needed by: {used_by}",
-                                "pip install torch --index-url https://download.pytorch.org/whl/cpu"))
+                                CPU_TORCH))
         else:
             checks.append(Check("warn", f"{package} is not installed", f"needed by: {used_by}",
-                                f'pip install "osintml[{extra}]"'))
+                                "\n".join(install_commands(extra))))
     return checks
+
+
+def gpu_only_packages() -> list[str]:
+    """Installed packages that only PyTorch's GPU build needs (nvidia-*, cuda-*, triton).
+
+    Read from PyTorch's own requirements, because the list changes between versions.
+    Uninstalling or replacing torch leaves them behind, and they are most of the download.
+    """
+    from importlib.metadata import PackageNotFoundError, requires
+    found, queue, seen = [], ["torch"], set()
+    while queue:
+        package = queue.pop()
+        if package in seen:
+            continue
+        seen.add(package)
+        try:
+            needs = requires(package) or []
+        except PackageNotFoundError:
+            continue
+        if package != "torch":
+            found.append(package)
+        names = (re.match(r"[\w.-]+", n).group().lower().replace("_", "-") for n in needs)
+        queue += [n for n in names if n == "triton" or n.startswith(("nvidia-", "cuda-"))]
+    return sorted(found)
+
+
+def cpu_switch_commands() -> list[str]:
+    """Commands that replace the GPU build with the same version of the CPU build."""
+    # torchvision and torchaudio must match torch's build, so they move with it
+    torch_packages = {p: v.split("+")[0] for p in ("torch", "torchvision", "torchaudio")
+                      if (v := _version(p))}
+    pins = " ".join(f"{p}=={v}" for p, v in torch_packages.items())
+    return [f"pip uninstall -y {' '.join([*torch_packages, *gpu_only_packages()])}",
+            f"pip install {pins} --index-url {CPU_INDEX}"]
 
 
 def check_torch():
@@ -158,7 +193,8 @@ def check_torch():
     try:
         import torch
     except Exception as e:  # noqa: BLE001
-        return [Check("fail", "PyTorch is installed but does not load", str(e), CPU_TORCH)]
+        return [Check("fail", "PyTorch is installed but does not load", str(e),
+                      f"pip install --force-reinstall torch --index-url {CPU_INDEX}")]
     cuda_build = torch.version.cuda
     if cuda_build is None:
         mps = getattr(torch.backends, "mps", None)
@@ -171,7 +207,8 @@ def check_torch():
                       "models run on the GPU (device = auto)")]
     return [Check("warn", f"PyTorch CUDA {cuda_build} build, but no usable GPU",
                   "models run on the CPU; the GPU build is a much bigger download for nothing",
-                  f"To save several GB, switch to the CPU build:  {CPU_TORCH}")]
+                  "If this computer has no NVIDIA GPU, switch to the CPU build:\n"
+                  + "\n".join(cpu_switch_commands()))]
 
 
 def check_models(cfg, wanted_modes):
@@ -282,7 +319,11 @@ def run(cfg):
         console.print(f" {SYMBOL[c.status]} {escape(c.title)}"
                       + (f"  [dim]{escape(c.detail)}[/dim]" if c.detail else ""))
         if c.fix and c.status != "ok":
-            console.print(f"     [cyan]fix:[/cyan] {escape(c.fix)}")
+            first, *rest = c.fix.split("\n")
+            # soft_wrap: no line breaks added, so long commands can be copied whole
+            console.print(f"     [cyan]fix:[/cyan] {escape(first)}", soft_wrap=True)
+            for line in rest:
+                console.print(f"          {escape(line)}", soft_wrap=True)
     fails = sum(c.status == "fail" for c in checks)
     warns = sum(c.status == "warn" for c in checks)
     console.print()

@@ -24,7 +24,8 @@ osintml triage posts.csv   # selectors + entities + classify + campaigns -> one 
 
 ## Install
 
-Python 3.10 or newer. Use a virtual environment so osintml's packages stay separate:
+Python 3.10 or newer. Use a **new** virtual environment, so osintml's packages stay separate and
+you get the right build of PyTorch:
 
 ```bash
 python3 -m venv ~/osintml-env
@@ -38,6 +39,11 @@ laptop or VM needs:
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 ```
 
+Don't skip this step: on Linux, step 2 would then download the GPU build, which adds several GB
+that a computer without an NVIDIA GPU cannot use. In an environment that **already has PyTorch**,
+this command changes nothing, even if what you have is the GPU build. `osintml doctor` (step 3)
+tells you if so, and prints the commands to switch.
+
 **2. osintml** with everything:
 
 ```bash
@@ -46,8 +52,8 @@ pip install "osintml[all] @ git+https://github.com/nixintel/osintml"
 
 Smaller installs work too. `selectors` needs no ML packages at all
 (`pip install git+https://github.com/nixintel/osintml`), `[nlp]` adds the Hugging Face and
-scikit-learn modes, and `[ner]` adds spaCy for `entities`. If a mode's packages are missing, it
-tells you which `pip install` line fixes it.
+scikit-learn modes (do step 1 first), and `[ner]` adds spaCy for `entities`. If a mode's packages are missing, it
+tells you what to run to fix it.
 
 **3. Check, and download the models** (about 600 MB once, or 810 MB on a computer with a GPU):
 

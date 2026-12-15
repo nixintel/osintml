@@ -51,12 +51,28 @@ def short(text, length: int = 90) -> str:
     return text if len(text) <= length else text[:length - 3] + "..."
 
 
+CPU_TORCH = "pip install torch --index-url https://download.pytorch.org/whl/cpu"
+
+
+def install_commands(extra: str) -> list[str]:
+    """The pip commands that install one of osintml's extras, in order.
+
+    The nlp packages depend on PyTorch. If it is missing, pip would fetch PyPI's build,
+    which on Linux is the GPU one (several GB), so the CPU build has to go in first.
+    """
+    import importlib.util
+    commands = [f'pip install "osintml[{extra}]"']
+    if extra == "nlp" and importlib.util.find_spec("torch") is None:
+        commands.insert(0, CPU_TORCH)
+    return commands
+
+
 def require(module: str, extra: str) -> None:
     """Exit with an install hint if an optional package is missing."""
     import importlib.util
     if importlib.util.find_spec(module) is None:
-        die(f"This needs the '{module}' package, which is not installed. Run:\n"
-            f'       pip install "osintml[{extra}]"')
+        commands = "\n".join(f"       {c}" for c in install_commands(extra))
+        die(f"This needs the '{module}' package, which is not installed. Run:\n{commands}")
 
 
 def use_utf8_output() -> None:

@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from .console import die, heading, note, require, say
+from .console import CPU_TORCH, die, heading, note, require, say
 
 DEVICES = ("auto", "cpu", "cuda", "mps")
 
@@ -36,8 +36,7 @@ def resolve_device(requested: str = "auto", torch=None) -> str:
         try:
             import torch
         except ImportError:
-            die('This needs PyTorch. Install the CPU build with:\n'
-                '       pip install torch --index-url https://download.pytorch.org/whl/cpu')
+            die(f"This needs PyTorch. Install the CPU build with:\n       {CPU_TORCH}")
     cuda_ok = torch.cuda.is_available()
     mps = getattr(getattr(torch, "backends", None), "mps", None)
     mps_ok = bool(mps and mps.is_available())
