@@ -8,7 +8,6 @@ build/
 dist/
 .pytest_cache/
 .ruff_cache/
-OSINTML_PLAN*
 
 # osintml output
 results/
