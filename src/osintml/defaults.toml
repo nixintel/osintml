@@ -56,10 +56,10 @@ output = "zero_shot_results.csv"   # .csv, .xlsx or .json
 
 
 [sentiment]
-# Score each post as positive or negative.
-model = "distilbert/distilbert-base-uncased-finetuned-sst-2-english"
-#   trained on tweets, has NEUTRAL (~500MB): "cardiffnlp/twitter-roberta-base-sentiment-latest"
-#   many languages (~1GB):                   "cardiffnlp/twitter-xlm-roberta-base-sentiment"
+# Score each post as negative, neutral or positive.
+model = "cardiffnlp/twitter-roberta-base-sentiment-latest"   # trained on tweets (~500MB)
+#   positive/negative only, smaller (~250MB): "distilbert/distilbert-base-uncased-finetuned-sst-2-english"
+#   many languages (~1GB):                    "cardiffnlp/twitter-xlm-roberta-base-sentiment"
 max_posts = 0                 # 0 = all posts
 sample = false                # with max_posts: false = take the first ones, true = at random
 filter = []                   # only score posts mentioning any of these words or phrases,

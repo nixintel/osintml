@@ -1,4 +1,4 @@
-"""sentiment - score each post as positive or negative."""
+"""sentiment - score each post as negative, neutral or positive."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from ..report import Section, posts_table
 from . import Result
 
 NAME = "sentiment"
-HELP = "Score each post as positive or negative, and average by group"
+HELP = "Score each post as negative, neutral or positive, and average by group"
 DESCRIPTION = """\
 Runs a ready-made sentiment model over every post and adds a score per label,
 the winning label and its confidence. With positive and negative labels it
@@ -42,7 +42,7 @@ EXAMPLES
   osintml sentiment posts.csv --group-by account
   osintml sentiment posts.csv --filter contoso --timeline daily --report contoso.html
   osintml sentiment posts.csv --filter "contoso bank" "contoso*" --timeline weekly
-  osintml sentiment posts.csv --model cardiffnlp/twitter-roberta-base-sentiment-latest
+  osintml sentiment posts.csv --model distilbert/distilbert-base-uncased-finetuned-sst-2-english
 
 OUTPUT  your data plus score_<label>, label, confidence and sentiment_score
         (and filter_match with --filter); with --timeline also one row per period
