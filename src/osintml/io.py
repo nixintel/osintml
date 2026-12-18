@@ -109,6 +109,48 @@ def find_text_column(df, wanted: str, source: str = "the file") -> str:
     return guess
 
 
+EARLIEST_TIME, LATEST_TIME = "1900-01-01", "2100-01-01"   # outside this, a "time" is a mistake
+UNIX_SECONDS = (1e8, 4.2e9)      # 1973 to 2103 as Unix time in seconds
+UNIX_MILLISECONDS = (1e11, 4.2e12)
+MIN_TIME_SHARE = 0.8             # content guess: share of values that must read as times
+
+
+def parse_times(values):
+    """Read a column as times: naive UTC, NaT where a value is not a plausible time.
+
+    Text dates in any common format are read, and times with a time zone are converted
+    to UTC. A column of numbers is read as Unix time (seconds or milliseconds) only when
+    the numbers are in a plausible range, so ids and counts do not become dates in 1970.
+    """
+    import pandas as pd
+    values = pd.Series(values)
+    if pd.api.types.is_datetime64_any_dtype(values):
+        when = pd.to_datetime(values, utc=True)
+    else:
+        numbers = pd.to_numeric(values, errors="coerce")
+        if values.notna().any() and numbers.notna().sum() == values.notna().sum():
+            when = pd.Series(pd.NaT, index=values.index, dtype="datetime64[ns, UTC]")
+            for unit, (low, high) in (("s", UNIX_SECONDS), ("ms", UNIX_MILLISECONDS)):
+                ok = numbers.between(low, high)
+                when[ok] = pd.to_datetime(numbers[ok], unit=unit, utc=True)
+        else:
+            text = values.where(numbers.isna())        # a lone number in a text column is not a time
+            when = pd.to_datetime(text, errors="coerce", utc=True, format="mixed")
+    when = when.dt.tz_convert(None)
+    return when.where(when.between(EARLIEST_TIME, LATEST_TIME))
+
+
+def guess_time_column_by_content(df, skip=()) -> str | None:
+    """The first column whose values mostly read as times, or None."""
+    for c in df.columns:
+        if c in skip:
+            continue
+        values = df[c].dropna().head(200)
+        if len(values) and parse_times(values).notna().mean() >= MIN_TIME_SHARE:
+            return c
+    return None
+
+
 def read_table(path, text_column: str):
     """Read a file of posts. Returns (df, text_column).
 

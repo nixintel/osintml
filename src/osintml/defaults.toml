@@ -62,10 +62,16 @@ model = "distilbert/distilbert-base-uncased-finetuned-sst-2-english"
 #   many languages (~1GB):                   "cardiffnlp/twitter-xlm-roberta-base-sentiment"
 max_posts = 0                 # 0 = all posts
 sample = false                # with max_posts: false = take the first ones, true = at random
+filter = []                   # only score posts mentioning any of these words or phrases,
+                              # e.g. ["contoso", "contoso bank"]. Whole words, any case;
+                              # end a term with * to match word starts ("contoso*"). [] = all posts
 group_by = "category"         # column to average sentiment by (e.g. account). "" = none
+timeline = "none"             # sentiment per period: "none", "hourly", "daily", "weekly", "monthly"
+                              # (uses time_column)
 batch_size = 16
 show_top = 10                 # most negative / most positive posts to print
 output = "sentiment_results.csv"
+timeline_output = "sentiment_timeline.csv"   # with timeline: one row per period ("" = don't save)
 
 
 [entities]

@@ -77,7 +77,7 @@ one the computer will use.
 | Mode | What it does |
 | --- | --- |
 | `classify` | Sort posts into **your own** categories, written in plain English, with no training (zero-shot) |
-| `sentiment` | Score how positive or negative posts are; average it by account or any column |
+| `sentiment` | Score how positive or negative posts are; average it by account or any column, or over time (`--timeline daily`); `--filter` scores only posts mentioning a company, brand or keyword |
 | `entities` | Pull out people, organisations, places and dates (named-entity recognition) |
 | `selectors` | Find wallets, emails, IPs, phone numbers, handles, URLs, domains and watchlist terms, and report selectors **shared between accounts** |
 | `search` | Search by **meaning**, not keywords |
