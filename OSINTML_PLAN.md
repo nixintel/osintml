@@ -25,9 +25,9 @@ the course docs later point at `osintml` instead of the loose tools (that part i
   (`pip install torch --index-url https://download.pytorch.org/whl/cpu` for CPU only, as in the
   README), then `pip install -e ".[all]"` from the repo root for an editable install.
   Run `osintml doctor` to check, and `osintml models download --all` to fetch the models.
-  `tests/`, `data/`, `results/` and `dist/` are **not in git** (see `.gitignore`): the tests and
-  `tests/MANUAL_TESTS.md` stay on the original machine, and CI only smoke-tests the built wheel.
-  Copy `tests/` across by hand if you need them.
+  `data/` (the fictional lab datasets) is in git. `tests/`, `results/` and `dist/` are **not**
+  (see `.gitignore`): the tests and `tests/MANUAL_TESTS.md` stay on the original machine, and CI
+  only smoke-tests the built wheel. Copy `tests/` across by hand if you need them.
 
 ## Decisions (already made)
 - **Packaging:** a pip package with a `pyproject.toml` console script `osintml`. Install with
